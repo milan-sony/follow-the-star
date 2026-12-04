@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { wishInputSchema, moderate, duplicateKey, MIN_FILL_MS } from "@/src/wishes/schema";
 import { secretClient } from "@/src/server/supabase";
+import { networkKey } from "@/src/wishes/network";
 
 /**
  * POST /api/wishes — the only way a wish enters the database.
@@ -32,11 +33,12 @@ function sha256(s: string) {
  * Site-wide pressure valves. Per-browser and per-network limits can be dodged by a sender with many
  * addresses, so when the whole site is busy (BUSY_*), only networks that haven't sent a wish in the last
  * 24 hours get through: a flood comes from addresses that are already sending, while a normal visitor
- * usually arrives from a quiet one. That way a flood can't lock everyone out. HARD_MAX_PENDING
- * only protects the database and the moderators' queue.
+ * usually arrives from a quiet one. That way a flood can't lock everyone out. The HARD_* limits are
+ * absolute ceilings for every sender, so many quiet networks together still can't flood the site.
  */
 const BUSY_PER_10_MIN = Number(process.env.WISH_BUSY_PER_10_MIN) || 100; // env override for testing only
 const BUSY_PENDING = 1000;
+const HARD_PER_10_MIN = 300;
 const HARD_MAX_PENDING = 5000;
 
 /**
@@ -113,7 +115,8 @@ export async function POST(req: NextRequest) {
   const salt = process.env.WISH_HASH_SALT ?? "";
   if (!db || salt.length < 32) return json(503, { ok: false, error: "The wishing crib is resting right now. Please try again later." });
 
-  const ipHash = sha256(`${salt}:${clientIp(req)}`);
+  // per network: an IPv4 address, or a whole IPv6 /64 (one connection can switch freely inside it)
+  const ipHash = sha256(`${salt}:${networkKey(clientIp(req))}`);
   const contentHash = sha256(`${salt}:msg:${duplicateKey(w.message)}`);
   const dev = deviceId(req);
   const deviceHash = sha256(`${salt}:dev:${dev.id}`);
@@ -126,7 +129,7 @@ export async function POST(req: NextRequest) {
   ]);
   if (recent.error || pending.error) return busy;
   const siteBusy = json(503, { ok: false, code: "site-busy", error: "Lots of wishes are arriving right now. Please try again in a little while." });
-  if ((pending.count ?? 0) >= HARD_MAX_PENDING) return siteBusy;
+  if ((pending.count ?? 0) >= HARD_MAX_PENDING || (recent.count ?? 0) >= HARD_PER_10_MIN) return siteBusy;
   if ((recent.count ?? 0) >= BUSY_PER_10_MIN || (pending.count ?? 0) >= BUSY_PENDING) {
     const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const mine = await db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("ip_hash", ipHash).gte("created_at", dayAgo);
