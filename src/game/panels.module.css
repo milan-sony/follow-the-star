@@ -1,0 +1,410 @@
+/* ---------- Story panel (floating card, right side) ---------- */
+.story {
+  position: absolute;
+  top: 84px;
+  right: 24px;
+  width: min(460px, calc(100vw - 48px));
+  max-height: calc(100vh - 168px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px 18px;
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, rgba(16, 28, 69, 0.95), rgba(8, 14, 38, 0.95));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 40;
+  outline: none;
+  animation: panelIn var(--dur-med) var(--ease-out);
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.kicker {
+  margin: 0 0 4px;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  color: var(--c-cream);
+}
+
+.body {
+  overflow-y: auto;
+  padding-right: 6px;
+  margin-right: -6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 184, 74, 0.4) transparent;
+}
+
+.narration {
+  font-family: var(--font-story);
+  font-size: 1.2rem;
+  line-height: 1.55;
+  margin: 0 0 12px;
+  color: var(--c-cream);
+}
+
+.scriptures {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+
+.verse {
+  margin: 0;
+  padding: 12px 16px 10px 18px;
+  border-left: 3px solid var(--c-gold);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: rgba(232, 184, 74, 0.08);
+}
+
+.verse blockquote {
+  margin: 0;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: 1.14rem;
+  line-height: 1.5;
+  color: #fff7e6;
+}
+
+.verse figcaption {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--c-gold-2);
+}
+
+.translation {
+  font-weight: 400;
+  color: var(--c-cream-dim);
+  margin-left: 6px;
+}
+
+.tradition {
+  margin: 4px 0 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-s);
+  border: 1px dashed rgba(255, 244, 222, 0.3);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--c-cream-dim);
+}
+
+.tradition strong {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-sandstone);
+  margin-bottom: 4px;
+}
+
+.tradition p {
+  margin: 0;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid rgba(232, 184, 74, 0.15);
+}
+
+.speakingNote {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--c-cream-dim);
+  text-align: right;
+}
+
+/* ---------- Mini-game shell (centred modal) ---------- */
+.gameBackdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(6, 11, 31, 0.55), rgba(6, 11, 31, 0.82));
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  animation: fade var(--dur-med) ease;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.game {
+  position: relative;
+  width: min(1080px, calc(100vw - 48px));
+  height: min(720px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, rgba(16, 28, 69, 0.98), rgba(8, 14, 38, 0.98));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  outline: none;
+  animation: gameIn var(--dur-slow) var(--ease-out);
+}
+
+@keyframes gameIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+.gameHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid rgba(232, 184, 74, 0.15);
+}
+
+.gameTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.objective {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: var(--c-cream-dim);
+}
+
+.progressBar {
+  width: 160px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 244, 222, 0.12);
+  overflow: hidden;
+}
+
+.progressBar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c99a35, #f6d27a);
+  border-radius: inherit;
+  transition: width var(--dur-med) var(--ease-out);
+}
+
+.gameBody {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: auto;
+}
+
+.gameFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border-top: 1px solid rgba(232, 184, 74, 0.15);
+}
+
+.feedback {
+  flex: 1;
+  min-height: 1.4em;
+  font-size: 0.95rem;
+}
+
+.feedback[data-tone="good"] {
+  color: var(--c-success);
+}
+
+.feedback[data-tone="try"] {
+  color: var(--c-danger);
+}
+
+.feedback[data-tone="hint"] {
+  color: var(--c-gold-2);
+}
+
+.intro {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 32px;
+}
+
+.introIcon {
+  width: 96px;
+  height: 96px;
+}
+
+.introText {
+  max-width: 560px;
+  font-family: var(--font-story);
+  font-size: 1.3rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.howTo {
+  max-width: 560px;
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--c-cream-dim);
+}
+
+.objectivePill {
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  color: var(--c-gold-2);
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+}
+
+.success {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: 32px;
+  background: radial-gradient(ellipse at center, rgba(232, 184, 74, 0.22), rgba(8, 14, 38, 0.94) 65%);
+  animation: fade var(--dur-slow) ease;
+  z-index: 5;
+}
+
+.successTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--c-gold-2);
+}
+
+.successText {
+  margin: 0;
+  max-width: 560px;
+  font-family: var(--font-story);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.successActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.burst {
+  width: 160px;
+  height: 160px;
+}
+
+/* ---- language switch + narration highlight ---- */
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.langSwitch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 244, 222, 0.06);
+  border: 1px solid rgba(232, 184, 74, 0.3);
+}
+
+.langSwitch button {
+  border: none;
+  background: none;
+  color: var(--c-cream-dim);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-height: 30px;
+}
+
+.langSwitch button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #f8dc8e, #e8b84a);
+  color: #1d1404;
+}
+
+.langSwitch button:hover:not([aria-pressed="true"]) {
+  color: var(--c-cream);
+}
+
+.story [data-reading="true"] {
+  background: rgba(232, 184, 74, 0.12);
+  box-shadow: 0 0 0 6px rgba(232, 184, 74, 0.12);
+  border-radius: 6px;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+/* the sentence currently being spoken */
+.sentence {
+  border-radius: 4px;
+  transition: background 0.25s, color 0.25s;
+}
+
+.sentence[data-current="true"] {
+  background: rgba(232, 184, 74, 0.28);
+  color: var(--c-cream);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Malayalam script needs a little more line height and a font that has the glyphs */
+.story[data-lang="ml"] {
+  font-family: var(--font-ml), "Nirmala UI", "Kartika", var(--font-ui), sans-serif;
+}
+
+.story[data-lang="ml"] .narration,
+.story[data-lang="ml"] .verse blockquote {
+  font-family: var(--font-ml), "Nirmala UI", "Kartika", serif;
+  line-height: 1.75;
+  font-size: 1.04rem;
+}
+
+.story[data-lang="ml"] .title {
+  font-family: var(--font-ml), "Nirmala UI", serif;
+  letter-spacing: 0;
+}

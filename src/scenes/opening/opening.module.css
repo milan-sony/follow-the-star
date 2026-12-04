@@ -1,0 +1,196 @@
+.opening {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #03061a;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: fadeIn 3s ease 0.3s forwards;
+}
+
+.pano {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Camera: begins looking up at the sky, descends to reveal the land. */
+.camera {
+  transform-origin: 960px 540px;
+  transform: translateY(900px) scale(1.25);
+  animation: descend 7.5s cubic-bezier(0.45, 0, 0.2, 1) 1.6s forwards;
+}
+
+@keyframes descend {
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.star {
+  opacity: 0;
+  animation: fadeIn 2.4s ease 0.8s forwards;
+}
+
+.lights {
+  opacity: 0;
+  animation: fadeIn 2s ease 5.5s forwards;
+}
+
+.stable {
+  filter: brightness(0.4);
+  animation: glowUp 2.5s ease 7.2s forwards;
+}
+
+@keyframes glowUp {
+  to {
+    filter: brightness(1);
+  }
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 50%, rgba(3, 6, 26, 0.75) 100%);
+}
+
+/* Skipped / finished: jump to the end state */
+.opening[data-done="true"] .sky,
+.opening[data-done="true"] .star,
+.opening[data-done="true"] .lights {
+  animation: none;
+  opacity: 1;
+}
+
+.opening[data-done="true"] .camera {
+  animation: none;
+  transform: none;
+  transition: transform 1s var(--ease-out);
+}
+
+.opening[data-done="true"] .stable {
+  animation: none;
+  filter: none;
+}
+
+.titleBlock {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+  width: min(900px, 92vw);
+}
+
+.titleBlock[data-show="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 6vw, 5.2rem);
+  letter-spacing: 0.16em;
+  background: linear-gradient(180deg, #fffaf0 10%, #f6d27a 55%, #c99a35 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 24px rgba(232, 184, 74, 0.35));
+}
+
+.subtitle {
+  margin: 0;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+  color: var(--c-cream);
+}
+
+.tagline {
+  margin: 6px 0 18px;
+  font-size: 1.05rem;
+  color: var(--c-cream-dim);
+  letter-spacing: 0.02em;
+}
+
+.enter {
+  min-height: 56px;
+  padding: 14px 38px;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.14em;
+}
+
+.progress {
+  width: 220px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 244, 222, 0.15);
+  overflow: hidden;
+  margin-top: 8px;
+  transition: opacity 0.6s;
+}
+
+.progress[data-ready="true"] {
+  opacity: 0;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--c-gold);
+  transition: width 0.4s;
+}
+
+.controls {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  background: rgba(8, 14, 38, 0.6);
+  border: 1px solid rgba(232, 184, 74, 0.2);
+}
+
+.vol input {
+  width: 110px;
+  accent-color: var(--c-gold);
+}
+
+.audioNote {
+  position: absolute;
+  left: 22px;
+  bottom: 26px;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--c-cream-dim);
+}

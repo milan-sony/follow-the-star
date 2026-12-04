@@ -1,0 +1,114 @@
+/* Idle animations for scene art. All are transform/opacity only (GPU friendly). */
+.breathe,
+.sway,
+.bob,
+.flicker,
+.graze,
+.smoke,
+.holyPulse,
+.twinkle,
+.drift,
+.float {
+  transform-box: fill-box;
+  will-change: transform, opacity;
+}
+
+.breathe {
+  transform-origin: 50% 100%;
+  animation: breathe 4.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.018); }
+}
+
+.sway {
+  transform-origin: 50% 100%;
+  animation: sway 5s ease-in-out infinite;
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+.bob {
+  transform-origin: 50% 50%;
+  animation: bob 3.6s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.float {
+  transform-origin: 50% 50%;
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.flicker {
+  transform-origin: 50% 50%;
+  animation: flicker 2.3s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  22% { opacity: 1; transform: scale(1.05); }
+  48% { opacity: 0.78; transform: scale(0.97); }
+  71% { opacity: 0.95; transform: scale(1.03); }
+}
+
+.graze {
+  transform-origin: 70% 60%;
+  animation: graze 7s ease-in-out infinite;
+}
+@keyframes graze {
+  0%, 60%, 100% { transform: rotate(0); }
+  70%, 90% { transform: rotate(9deg); }
+}
+
+.smoke {
+  transform-origin: 50% 100%;
+  animation: smoke 4s ease-in-out infinite;
+}
+@keyframes smoke {
+  0% { opacity: 0; transform: translateY(4px) scale(0.8); }
+  30% { opacity: 0.7; }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.25); }
+}
+
+.holyPulse {
+  transform-origin: 50% 50%;
+  animation: holy 5s ease-in-out infinite;
+}
+@keyframes holy {
+  0%, 100% { opacity: 0.78; transform: scale(0.97); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+.twinkle {
+  transform-origin: 50% 50%;
+  animation: twinkle 3s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.drift {
+  animation: drift 90s linear infinite;
+}
+@keyframes drift {
+  from { transform: translateX(-60px); }
+  to { transform: translateX(60px); }
+}
+
+.water {
+  animation: water 3s ease-in-out infinite;
+}
+@keyframes water {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}

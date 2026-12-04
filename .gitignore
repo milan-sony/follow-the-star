@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# test output
+/test-results
+/playwright-report
+/e2e/screenshots/
+e2e/test-users.json
+
+# local TTS tooling (keep sarvam-done.json: it records which clips are already recorded, so re-runs don't re-bill)
+.venv-tts/
+scripts/.tts/*
+!scripts/.tts/sarvam-done.json
+__pycache__/
+
+# local voice auditions (not part of the site)
+/voice-samples/

@@ -1,0 +1,41 @@
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.dragging {
+  cursor: grabbing;
+}
+
+.dragging :global(.hot),
+.dragging :global(.wish-star) {
+  pointer-events: none;
+}
+
+.layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Interactive things inside layers re-enable pointer events */
+.svg :global(.hot),
+.svg :global(.hidden-item),
+.svg :global(.wish-star) {
+  pointer-events: auto;
+}

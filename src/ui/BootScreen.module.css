@@ -1,0 +1,29 @@
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  background: radial-gradient(ellipse 70% 50% at 50% 30%, #16224f, #060b1f 70%);
+}
+.star {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff8e1;
+  box-shadow: 0 0 18px 6px rgba(246, 210, 122, 0.7), 0 0 60px 18px rgba(232, 184, 74, 0.3);
+  animation: glow 2.4s ease-in-out infinite;
+}
+.label {
+  margin: 0;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--c-cream-dim);
+  letter-spacing: 0.02em;
+}
+@keyframes glow {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
