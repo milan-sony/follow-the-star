@@ -6,19 +6,19 @@ import { secretClient } from "@/src/server/supabase";
 /**
  * POST /api/wishes — the only way a wish enters the database.
  * Checks, in order: same origin → body size/JSON → schema → honeypot/timing → moderation →
- * one wish per person (per-browser id, plus a per-network cap) → rate limit (per hashed IP) →
- * duplicate → insert as `pending`. Nothing is public until an
+ * site-wide caps → rate limits (per browser, then per network) → duplicate → insert as `pending`.
+ * Visitors may share as many wishes as they like; the rate limits only stop spamming. Nothing is public until an
  * admin approves it. Raw IPs are never stored, only a salted SHA-256.
  */
 const MAX_BODY = 4096;
-/** private per-browser id: random, httpOnly, never readable by page scripts; only its salted hash is stored */
+/** private per-browser id for rate limiting: random, httpOnly, never readable by page scripts; only its salted hash is stored */
 const DEVICE_COOKIE = "fts_visitor";
-/**
- * A home, school or church network can hold several people, so this is generous and resets
- * daily; it stops one person from clearing cookies to post again and again.
- */
-const MAX_PER_NETWORK_PER_DAY = 5;
-const ONE_WISH = "You’ve already shared your Christmas wish. Thank you, your light is in the sky!";
+/** Rate limits, enforced atomically in the database (consume_wish_quota). */
+const PER_BROWSER = { short: 3, shortWindow: "10 minutes", long: 10, longWindow: "24 hours" };
+/** A home, school or church network can hold several people, so this is more generous. */
+const PER_NETWORK = { short: 6, shortWindow: "10 minutes", long: 30, longWindow: "24 hours" };
+const SLOW_DOWN = "You’ve shared several wishes in a short time. Please wait a few minutes before sending another.";
+const DAILY = "Lots of wishes have been shared from here today. Please come back tomorrow to add more light.";
 
 function json(status: number, body: Record<string, unknown>) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -28,10 +28,29 @@ function sha256(s: string) {
   return createHash("sha256").update(s).digest("hex");
 }
 
+/**
+ * Site-wide safety valves. Per-browser and per-network limits can be dodged by a script that drops
+ * its cookie or sits behind many addresses, so these cap the total no matter who is sending.
+ */
+const MAX_SITE_PER_10_MIN = 40;
+const MAX_PENDING_TOTAL = 500;
+
+/**
+ * The client address, from a source the visitor can't forge.
+ * - On Vercel the edge overwrites X-Forwarded-For / X-Real-IP with the real address, so either is trusted.
+ * - Elsewhere, Next.js keeps whatever X-Forwarded-For the client sent, so only the entry added by our own
+ *   reverse proxy counts: with TRUSTED_PROXY_HOPS proxies in front, take that many entries from the right.
+ *   If it isn't set, the header is ignored: every visitor shares one bucket and the site-wide caps still apply.
+ */
 function clientIp(req: NextRequest): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("x-real-ip") ?? "unknown";
+  if (process.env.VERCEL === "1") {
+    const v = req.headers.get("x-vercel-forwarded-for") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for");
+    return v?.split(",")[0].trim() || "unknown";
+  }
+  const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? "", 10);
+  if (!(hops >= 1)) return "direct"; // no trusted proxy: any X-Forwarded-For came from the visitor
+  const chain = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return chain[chain.length - hops] ?? "unknown";
 }
 
 function deviceId(req: NextRequest): { id: string; isNew: boolean } {
@@ -46,23 +65,6 @@ function withDevice(res: Response, dev: { id: string; isNew: boolean }) {
     res.headers.append("Set-Cookie", `${DEVICE_COOKIE}=${dev.id}; Path=/api/wishes; Max-Age=${60 * 60 * 24 * 400}; HttpOnly; SameSite=Lax${secure}`);
   }
   return res;
-}
-
-/** Status of active (not rejected) wishes from this browser. */
-async function hasActiveWish(deviceHash: string) {
-  const db = secretClient();
-  if (!db) return null;
-  const r = await db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("device_hash", deviceHash).neq("status", "rejected");
-  return r.error ? null : (r.count ?? 0) > 0;
-}
-
-/** GET /api/wishes — whether this browser has already shared its wish (so the form can say so up front). */
-export async function GET(req: NextRequest) {
-  const salt = process.env.WISH_HASH_SALT ?? "";
-  const dev = deviceId(req);
-  if (dev.isNew || salt.length < 32) return withDevice(json(200, { shared: false }), dev);
-  const shared = await hasActiveWish(sha256(`${salt}:dev:${dev.id}`));
-  return withDevice(json(200, { shared: shared === true }), dev);
 }
 
 function sameOrigin(req: NextRequest): boolean {
@@ -113,21 +115,21 @@ export async function POST(req: NextRequest) {
   const deviceHash = sha256(`${salt}:dev:${dev.id}`);
   const busy = json(503, { ok: false, error: "The wishing crib is resting right now. Please try again later." });
 
-  // one wish per person
-  if (!dev.isNew) {
-    const already = await hasActiveWish(deviceHash);
-    if (already === null) return busy;
-    if (already) return json(409, { ok: false, code: "already-shared", error: ONE_WISH });
-  }
-  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const net = await db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("ip_hash", ipHash).neq("status", "rejected").gte("created_at", dayAgo);
-  if (net.error) return busy;
-  if ((net.count ?? 0) >= MAX_PER_NETWORK_PER_DAY)
-    return withDevice(json(429, { ok: false, code: "network-limit", error: "Several wishes have already been shared from this network today. Please try again tomorrow." }), dev);
+  const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const [recent, pending] = await Promise.all([
+    db.from("wishes").select("public_id", { head: true, count: "exact" }).gte("created_at", tenMinAgo),
+    db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("status", "pending"),
+  ]);
+  if (recent.error || pending.error) return busy;
+  if ((recent.count ?? 0) >= MAX_SITE_PER_10_MIN || (pending.count ?? 0) >= MAX_PENDING_TOTAL)
+    return json(503, { ok: false, code: "site-busy", error: "Lots of wishes are arriving right now. Please try again in a little while." });
 
-  const quota = await db.rpc("consume_wish_quota", { p_ip_hash: ipHash });
-  if (quota.error) return json(503, { ok: false, error: "The wishing crib is resting right now. Please try again later." });
-  if (quota.data !== true) return json(429, { ok: false, error: "You’ve shared several wishes already. Please wait a little before sending another." });
+  // rate limits: this browser first, then its network (a script that drops its cookie still hits the second)
+  for (const [key, l] of [[deviceHash, PER_BROWSER], [ipHash, PER_NETWORK]] as const) {
+    const q = await db.rpc("consume_wish_quota", { p_ip_hash: key, p_short: l.short, p_short_window: l.shortWindow, p_long: l.long, p_long_window: l.longWindow });
+    if (q.error || q.data === "invalid") return busy;
+    if (q.data !== "ok") return withDevice(json(429, { ok: false, code: "rate-limit", error: q.data === "long" ? DAILY : SLOW_DOWN }), dev);
+  }
 
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const dup = await db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("content_hash", contentHash).gte("created_at", since);
@@ -145,8 +147,6 @@ export async function POST(req: NextRequest) {
     flag_reason: mod.action === "flag" ? mod.reason : null,
   });
   if (ins.error) {
-    // unique index: a second tab raced the first
-    if (ins.error.code === "23505") return withDevice(json(409, { ok: false, code: "already-shared", error: ONE_WISH }), dev);
     return json(503, { ok: false, error: "We couldn’t save your wish just now. Please try again." });
   }
 

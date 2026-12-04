@@ -187,7 +187,7 @@ function SkyBar() {
         Browse wishes
       </Button>
       <Button onClick={() => useGame.getState().setUi({ wishForm: true })} data-testid="open-wish-form">
-        {wished ? "Your light is shining ✦" : "Share your light ✦"}
+        {wished ? "Share another light ✦" : "Share your light ✦"}
       </Button>
     </div>
   );

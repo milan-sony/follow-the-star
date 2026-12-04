@@ -16,9 +16,8 @@ import s from "./wishes.module.css";
 
 export const SUCCESS_TEXT = "Thank you for sharing your light. Your Christmas wish has been received and is awaiting approval.";
 
-type Phase = { kind: "checking" } | { kind: "edit" } | { kind: "sending" } | { kind: "done" } | { kind: "shared" } | { kind: "error"; message: string };
+type Phase = { kind: "edit" } | { kind: "sending" } | { kind: "done" } | { kind: "error"; message: string };
 
-export const ALREADY_TEXT = "You’ve already shared your Christmas wish. Each visitor can add one light to the sky, so every voice has room to shine.";
 
 export function WishForm() {
   const open = useGame((st) => st.ui.wishForm);
@@ -32,21 +31,20 @@ function WishFormDialog() {
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState<WishCategory>("general");
   const [website, setWebsite] = useState("");
-  const [phase, setPhase] = useState<Phase>({ kind: "checking" });
+  const [phase, setPhase] = useState<Phase>({ kind: "edit" });
   const [touched, setTouched] = useState(false);
   const openedAt = useRef(0);
   useEffect(() => {
     openedAt.current = performance.now();
-    // one wish per visitor: ask the server whether this browser has already shared one
-    let alive = true;
-    fetch("/api/wishes", { headers: { accept: "application/json" }, cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { shared: false }))
-      .catch(() => ({ shared: false }))
-      .then((d: { shared?: boolean }) => alive && setPhase(d.shared ? { kind: "shared" } : { kind: "edit" }));
-    return () => {
-      alive = false;
-    };
   }, []);
+  const another = () => {
+    setName("");
+    setMessage("");
+    setCategory("general");
+    setTouched(false);
+    openedAt.current = performance.now();
+    setPhase({ kind: "edit" });
+  };
 
   const localError = useMemo(() => {
     const p = wishInputSchema.safeParse({ name, message, category, website: "", elapsedMs: 99_999 });
@@ -67,9 +65,7 @@ function WishFormDialog() {
         body: JSON.stringify({ name, message, category, website, elapsedMs: Math.round(performance.now() - openedAt.current) }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string };
-      if (data.code === "already-shared") {
-        setPhase({ kind: "shared" });
-      } else if (res.ok && data.ok) {
+      if (res.ok && data.ok) {
         setPhase({ kind: "done" });
         useGame.getState().markWishSubmitted();
         audio.sfx("reward");
@@ -92,42 +88,14 @@ function WishFormDialog() {
           <p className={s.doneText}>{SUCCESS_TEXT}</p>
           <p className={s.hint}>Every wish is read by a person before it joins the sky. Thank you for your patience.</p>
           <div className={s.actions}>
-            <Button onClick={close} data-autofocus>
-              Back to the sky
-            </Button>
-          </div>
-        </div>
-      </Modal>
-    );
-  }
-
-  if (phase.kind === "shared") {
-    return (
-      <Modal title="Your light is already shining" onClose={close} testId="wish-form">
-        <div className={s.done} role="status" data-testid="wish-already">
-          <svg viewBox="-40 -40 80 80" width="88" height="88" aria-hidden="true" className={s.doneStar}>
-            <circle r="34" fill="url(#g-starglow)" />
-            <path d="M0 -26 L6 -6 L26 0 L6 6 L0 26 L-6 6 L-26 0 L-6 -6 Z" fill="#fff4de" />
-          </svg>
-          <p className={s.doneText}>{ALREADY_TEXT}</p>
-          <p className={s.hint}>If your wish is still waiting, a moderator will read it soon.</p>
-          <div className={s.actions}>
-            <Button variant="ghost" onClick={() => useGame.getState().setUi({ wishForm: false, wishList: true })}>
-              Browse wishes
+            <Button variant="ghost" onClick={another} data-testid="wish-another">
+              Share another wish
             </Button>
             <Button onClick={close} data-autofocus>
               Back to the sky
             </Button>
           </div>
         </div>
-      </Modal>
-    );
-  }
-
-  if (phase.kind === "checking") {
-    return (
-      <Modal title="Share your light" onClose={close} testId="wish-form">
-        <p className={s.hint} role="status">Preparing the wishing crib…</p>
       </Modal>
     );
   }
@@ -194,8 +162,8 @@ function WishFormDialog() {
 
         <p className={s.privacy}>
           <strong>Privacy:</strong> your wish and optional name will be shown publicly once approved. Please don’t include contact details or anything private. We don’t
-          store your IP address, only a one-way code used to prevent spam. Each visitor can share one wish, so this browser keeps a small random code (a cookie, no
-          personal details) for that purpose only.
+          store your IP address, only a one-way code used to prevent spam. This browser also keeps a small random code (a cookie, no personal details)
+          used only to limit how quickly wishes can be sent.
         </p>
 
         <div className={s.actions}>

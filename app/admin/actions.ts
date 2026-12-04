@@ -60,10 +60,7 @@ export async function moderateWish(id: string, action: ModerateAction): Promise<
     .update({ status: MODERATE[action], reviewed_at: new Date().toISOString(), reviewed_by: admin.userId })
     .eq("public_id", id)
     .select("public_id");
-  if (error) {
-    if (error.code === "23505") return { ok: false, message: "This visitor already has another active wish, so this one can’t be restored." };
-    return { ok: false, message: "Couldn’t update the wish. Please try again." };
-  }
+  if (error) return { ok: false, message: "Couldn’t update the wish. Please try again." };
   if (!data?.length) return { ok: false, message: "That wish no longer exists." };
   afterWishChange();
   const verb = { approve: "Approved", reject: "Rejected", hide: "Hidden", unhide: "Restored", pending: "Moved back to pending" }[action];

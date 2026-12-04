@@ -1,4 +1,4 @@
-// End-to-end check of one-wish-per-person + the admin dashboard. Needs e2e/test-users.json (see _admin-users.mjs).
+// End-to-end check of wish submission + the admin dashboard. Needs e2e/test-users.json (see _admin-users.mjs).
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 const BASE = "http://localhost:3000";
@@ -17,20 +17,16 @@ const errors = [];
   await page.close();
 }
 
-// --- 2. visitor: one wish per browser
+// --- 2. visitor: more than one wish is allowed
 const visitor = await browser.newContext();
 {
   const r = visitor.request;
   const send = (m) => r.post(`${BASE}/api/wishes`, { headers: { origin: BASE }, data: { name: "Admin test", message: m, category: "hope", elapsedMs: 6000 } });
-  let g = await r.get(`${BASE}/api/wishes`);
-  log("2 GET before:", JSON.stringify(await g.json()));
   let p = await send("[admin test] Hope and light for every family this Christmas");
   log("  first wish:", p.status(), JSON.stringify(await p.json()));
-  g = await r.get(`${BASE}/api/wishes`);
-  log("  GET after:", JSON.stringify(await g.json()));
   p = await send("[admin test] A second, different wish from the same person");
-  log("  second wish:", p.status(), (await p.json()).code);
-  // the form in the game shows the already-shared state
+  log("  second wish:", p.status(), JSON.stringify(await p.json()));
+  // the form in the game: send a wish, then "Share another wish" brings the empty form back
   const page = await visitor.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(BASE);
@@ -43,9 +39,14 @@ const visitor = await browser.newContext();
     throw new Error("crib not reached");
   });
   await page.getByTestId("open-wish-form").click();
-  await page.getByTestId("wish-already").waitFor({ timeout: 8000 });
-  log("  form shows:", (await page.getByTestId("wish-already").innerText()).split("\n")[0]);
-  await page.screenshot({ path: "e2e/screenshots/30-wish-already.png" });
+  await page.locator("#wish-message").fill("[admin test] A third wish, sent through the form");
+  await page.waitForTimeout(2600);
+  await page.getByTestId("wish-submit").click();
+  await page.getByTestId("wish-success").waitFor({ timeout: 10000 });
+  await page.getByTestId("wish-another").click();
+  await page.getByTestId("wish-submit").waitFor({ timeout: 5000 });
+  log("  form: success shown, then an empty form for another wish");
+  await page.screenshot({ path: "e2e/screenshots/30-wish-another.png" });
   await page.close();
 }
 
