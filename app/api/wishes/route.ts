@@ -29,11 +29,15 @@ function sha256(s: string) {
 }
 
 /**
- * Site-wide safety valves. Per-browser and per-network limits can be dodged by a script that drops
- * its cookie or sits behind many addresses, so these cap the total no matter who is sending.
+ * Site-wide pressure valves. Per-browser and per-network limits can be dodged by a sender with many
+ * addresses, so when the whole site is busy (BUSY_*), only networks that haven't sent a wish in the last
+ * 24 hours get through: a flood comes from addresses that are already sending, while a normal visitor
+ * usually arrives from a quiet one. That way a flood can't lock everyone out. HARD_MAX_PENDING
+ * only protects the database and the moderators' queue.
  */
-const MAX_SITE_PER_10_MIN = 40;
-const MAX_PENDING_TOTAL = 500;
+const BUSY_PER_10_MIN = Number(process.env.WISH_BUSY_PER_10_MIN) || 100; // env override for testing only
+const BUSY_PENDING = 1000;
+const HARD_MAX_PENDING = 5000;
 
 /**
  * The client address, from a source the visitor can't forge.
@@ -121,8 +125,14 @@ export async function POST(req: NextRequest) {
     db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("status", "pending"),
   ]);
   if (recent.error || pending.error) return busy;
-  if ((recent.count ?? 0) >= MAX_SITE_PER_10_MIN || (pending.count ?? 0) >= MAX_PENDING_TOTAL)
-    return json(503, { ok: false, code: "site-busy", error: "Lots of wishes are arriving right now. Please try again in a little while." });
+  const siteBusy = json(503, { ok: false, code: "site-busy", error: "Lots of wishes are arriving right now. Please try again in a little while." });
+  if ((pending.count ?? 0) >= HARD_MAX_PENDING) return siteBusy;
+  if ((recent.count ?? 0) >= BUSY_PER_10_MIN || (pending.count ?? 0) >= BUSY_PENDING) {
+    const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const mine = await db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("ip_hash", ipHash).gte("created_at", dayAgo);
+    if (mine.error) return busy;
+    if ((mine.count ?? 0) > 0) return siteBusy;
+  }
 
   // rate limits: this browser first, then its network (a script that drops its cookie still hits the second)
   for (const [key, l] of [[deviceHash, PER_BROWSER], [ipHash, PER_NETWORK]] as const) {

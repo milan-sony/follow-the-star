@@ -247,9 +247,14 @@ export function HelpPanel() {
           Bible quotations are from the World English Bible (public domain). Story narration is original; customs and traditions are labelled as such.
         </p>
         <p className={s.note} lang="ml">
-          മലയാളം: വേദഭാഗങ്ങൾ സത്യവേദപുസ്തകം (1910, പൊതുസഞ്ചയം).{" "}
+          മലയാളം: വേദഭാഗങ്ങൾ ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ (IRV) മലയാളം ബൈബിളിൽ നിന്ന്.{" "}
           <span lang="en">
-            Malayalam narration voice: generated with Sarvam AI (Bulbul v3, voice “Varun”).
+            Malayalam Bible quotations: Indian Revised Version (IRV) Malayalam, © 2017, 2019 Bridge Communication Systems, used under{" "}
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
+              CC BY-SA 4.0
+            </a>{" "}
+            (source: <a href="https://ebible.org/mal/" target="_blank" rel="noopener noreferrer">ebible.org/mal</a>; quoted unchanged). Malayalam narration
+            voice: generated with Sarvam AI (Bulbul v3, voice “Varun”).
           </span>
         </p>
       </div>

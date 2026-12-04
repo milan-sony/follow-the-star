@@ -47,7 +47,7 @@ export const PANEL_TEXT: Record<Lang, Record<"listen" | "stop" | "tradition" | "
   },
 };
 
-const ML_TRANSLATION_LABEL = "സത്യവേദപുസ്തകം (1910)";
+const ML_TRANSLATION_LABEL = "ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ (IRV)";
 
 export const malayalamAvailable = () => Object.keys(STORIES_ML).length > 0;
 export const mlStory = (id: string): LocalStory | undefined => STORIES_ML[id];
