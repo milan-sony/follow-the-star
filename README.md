@@ -27,19 +27,20 @@ npm run build && npm start   # http://localhost:3000
 Live site: <https://follow-the-star-sandy.vercel.app> (Vercel project `follow-the-star`, functions in
 Mumbai `bom1` next to the database; see `vercel.json`).
 
-The site is **not** connected to GitHub, so it does not redeploy by itself. To publish a change:
+The Vercel project is connected to <https://github.com/milan-sony/follow-the-star>: **every push to
+`master` deploys to production** and pushes to other branches make preview deployments. To publish a change:
 
 ```bash
-git commit ...                      # only committed code is deployed
-npx vercel login                    # once per computer
-bash scripts/deploy-vercel.sh       # uploads a clean copy of the last commit, then deploys
+git commit ...
+git push
 ```
 
-The script uploads `git archive HEAD`, not the project folder, so `.env.local` and other local files
-never leave this computer. Keys are stored in the Vercel project (Settings → Environment Variables),
-not in the code. If you change `NEXT_PUBLIC_SITE_URL` (for example, a custom domain), redeploy
-afterwards because it is built into the pages. To redeploy on every push instead, connect a GitHub repository
-under the Vercel project's Settings → Git.
+Keys are stored in the Vercel project (Settings → Environment Variables), never in the repository.
+If you change `NEXT_PUBLIC_SITE_URL` (for example, a custom domain), redeploy afterwards: it is
+built into the pages (Vercel dashboard → Deployments → ⋯ → Redeploy).
+
+Fallback without GitHub: `npx vercel login` once, then `bash scripts/deploy-vercel.sh` uploads a clean
+copy of the last commit (`git archive HEAD`, so `.env.local` and other local files never leave this computer).
 
 ## How the journey works
 
