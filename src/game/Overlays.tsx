@@ -3,7 +3,9 @@
 /** Journey map, settings, help and the travel transition. */
 import { useEffect, useState } from "react";
 import { useGame } from "@/src/state/store";
-import { LOCATIONS } from "@/src/content/stories";
+import { LOCATIONS, STORIES } from "@/src/content/stories";
+import { STORIES_ML } from "@/src/content/stories.ml";
+import { clipUrl, loadClipManifest } from "@/src/audio/mlAudio";
 import { GAME_META } from "@/src/content/games";
 import type { LocationId } from "@/src/content/types";
 import { narrator } from "@/src/audio/narration";
@@ -142,15 +144,14 @@ export function SettingsPanel() {
   const open = useGame((st) => st.ui.settings);
   const settings = useGame((st) => st.settings);
   const set = useGame((st) => st.setSettings);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  useEffect(() => {
-    if (!open || !narrator.supported) return;
-    const load = () => setVoices(narrator.voices());
-    load();
-    window.speechSynthesis.addEventListener?.("voiceschanged", load);
-    return () => window.speechSynthesis.removeEventListener?.("voiceschanged", load);
-  }, [open]);
   if (!open) return null;
+  /** play the narrator reading the first story's title, in the chosen language */
+  const testVoice = async () => {
+    const lang = settings.language === "ml" ? "ml" : "en";
+    const text = lang === "ml" ? (STORIES_ML[STORIES[0].id]?.title ?? STORIES[0].title) : STORIES[0].title;
+    await loadClipManifest(lang);
+    narrator.speakSequence([{ text, pause: 0, src: clipUrl(lang, text) }], lang);
+  };
   const close = () => useGame.getState().setUi({ settings: false });
   return (
     <Modal title="Settings" onClose={close} testId="settings">
@@ -163,28 +164,17 @@ export function SettingsPanel() {
         <Toggle id="set-sfx" label="Sound effects & ambience" checked={settings.sfxOn} onChange={(v) => set({ sfxOn: v })} />
         <Slider id="set-sfxvol" label="Effects volume" value={settings.sfx} onChange={(v) => set({ sfx: v })} />
         <h3 className={s.h3}>Narration</h3>
-        {narrator.supported ? (
-          <>
-            <Slider id="set-narr" label="Narration volume" value={settings.narration} onChange={(v) => set({ narration: v })} />
-            <div className={s.field}>
-              <label htmlFor="set-voice">Voice</label>
-              <select id="set-voice" value={settings.voiceURI ?? ""} onChange={(e) => set({ voiceURI: e.target.value || null })}>
-                <option value="">Automatic</option>
-                {voices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
-              </select>
-              <Button variant="quiet" onClick={() => narrator.speak("Follow the star to Bethlehem.")}>
-                Test
-              </Button>
-            </div>
-            <p className={s.note}>Narration uses your computer’s built-in voices. The full text is always shown on screen.</p>
-          </>
-        ) : (
-          <p className={s.note}>Spoken narration isn’t supported in this browser — all story text is shown on screen.</p>
-        )}
+        <Slider id="set-narr" label="Narration volume" value={settings.narration} onChange={(v) => set({ narration: v })} />
+        <div className={s.field}>
+          <span>Narrator</span>
+          <Button variant="quiet" onClick={() => void testVoice()} data-testid="test-voice">
+            Test
+          </Button>
+        </div>
+        <p className={s.note}>
+          Every story is read by the same recorded narrator in English and in Malayalam. Choose the language with the English / മലയാളം switch in any story. The full text is always shown on
+          screen.
+        </p>
         <h3 className={s.h3}>Comfort</h3>
         <Toggle
           id="set-motion"
@@ -253,8 +243,8 @@ export function HelpPanel() {
             <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
               CC BY-SA 4.0
             </a>{" "}
-            (source: <a href="https://ebible.org/mal/" target="_blank" rel="noopener noreferrer">ebible.org/mal</a>; quoted unchanged). Malayalam narration
-            voice: generated with Sarvam AI (Bulbul v3, voice “Varun”).
+            (source: <a href="https://ebible.org/mal/" target="_blank" rel="noopener noreferrer">ebible.org/mal</a>; quoted unchanged). Narration voice
+            (English and Malayalam): generated with Sarvam AI (Bulbul v3, voice “Varun”).
           </span>
         </p>
       </div>

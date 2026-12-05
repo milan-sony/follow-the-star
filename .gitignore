@@ -47,10 +47,10 @@ next-env.d.ts
 /e2e/screenshots/
 e2e/test-users.json
 
-# local TTS tooling (keep sarvam-done.json: it records which clips are already recorded, so re-runs don't re-bill)
+# local TTS tooling (keep sarvam-done-<lang>.json: it records which clips are already recorded, so re-runs don't re-bill)
 .venv-tts/
 scripts/.tts/*
-!scripts/.tts/sarvam-done.json
+!scripts/.tts/sarvam-done-*.json
 __pycache__/
 
 # local voice auditions (not part of the site)

@@ -10,7 +10,7 @@ import { useGame } from "@/src/state/store";
 import { useContent } from "@/src/content/useContent";
 import { narrator, type NarrationState, type Segment } from "@/src/audio/narration";
 import { buildScript, sentenceSpans } from "@/src/audio/script";
-import { loadMlManifest, mlClip } from "@/src/audio/mlAudio";
+import { loadClipManifest, clipUrl } from "@/src/audio/mlAudio";
 import { audio } from "@/src/audio/engine";
 import { PANEL_TEXT, malayalamAvailable, mlStory, mlVerse, type Lang, type LocalVerse } from "@/src/content/i18n";
 import { Button, CloseButton, Ornament, useDialog } from "@/src/ui/kit";
@@ -32,13 +32,13 @@ function StoryDialog({ storyId }: { storyId: string }) {
   const base = stories[storyId];
   const [nar, setNar] = useState<NarrationState>({ speaking: false, block: null, sentence: -1 });
   const [voiceTick, setVoiceTick] = useState(0);
-  const [clipsReady, setClipsReady] = useState(false);
+  const [clipsReady, setClipsReady] = useState<Lang | null>(null);
 
-  // Malayalam narration ships as recorded clips; fetch the manifest when Malayalam is chosen.
+  // Narration ships as recorded clips (same narrator voice in both languages); fetch the list for the language shown.
   useEffect(() => {
-    if (settingLang !== "ml") return;
+    const l: Lang = settingLang === "ml" ? "ml" : "en";
     let alive = true;
-    void loadMlManifest().then((m) => alive && setClipsReady(!!m));
+    void loadClipManifest(l).then((m) => alive && setClipsReady(m ? l : null));
     return () => {
       alive = false;
     };
@@ -85,9 +85,9 @@ function StoryDialog({ storyId }: { storyId: string }) {
   const script: Segment[] = buildScript(
     { title: story.title, narration: story.narration, verses: verses.map(({ key, v }) => ({ key, text: v.text, ref: v.ref })), tradition: story.tradition },
     lang,
-  ).map((seg) => (lang === "ml" && clipsReady ? { ...seg, src: mlClip(seg.text) } : seg));
+  ).map((seg) => (clipsReady === lang ? { ...seg, src: clipUrl(lang, seg.text) } : seg));
   void voiceTick;
-  const hasClips = lang === "ml" && script.some((x) => x.src);
+  const hasClips = script.some((x) => x.src);
   const voiceOk = hasClips || (narrator.supported && narrator.hasVoice(lang));
   const done = base.game ? completed.includes(base.game.id) : false;
   const reading = (b: string) => (nar.speaking && nar.block === b ? "true" : undefined);
