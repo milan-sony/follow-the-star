@@ -153,25 +153,6 @@
   user-select: all;
 }
 
-.qr {
-  margin: 6px 0 0;
-  padding: 12px;
-  border-radius: var(--radius-m);
-  background: rgba(255, 244, 222, 0.06);
-  border: 1px solid var(--glass-border);
-}
-
-.qr img {
-  display: block;
-  border-radius: 6px;
-}
-
-.qr figcaption {
-  font-size: 0.8rem;
-  color: var(--c-cream-dim);
-  margin-top: 8px;
-}
-
 .live {
   min-height: 1em;
   font-size: 0.85rem;

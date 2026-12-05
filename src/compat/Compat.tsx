@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import QRCode from "qrcode";
+import { useState, useSyncExternalStore } from "react";
 import styles from "./Compat.module.css";
 
 /**
@@ -10,20 +9,7 @@ import styles from "./Compat.module.css";
  */
 export default function Compat() {
   const url = useSyncExternalStore(noopSubscribe, cleanUrl, () => "");
-  const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
-
-  useEffect(() => {
-    if (!url) return;
-    QRCode.toDataURL(url, {
-      margin: 1,
-      width: 320,
-      color: { dark: "#0b1433", light: "#fff4de" },
-      errorCorrectionLevel: "M",
-    })
-      .then(setQr)
-      .catch(() => setQr(null));
-  }, [url]);
 
   async function copy() {
     try {
@@ -83,13 +69,6 @@ export default function Compat() {
           <p className={styles.url} aria-label="Website address">
             {url}
           </p>
-          {qr && (
-            <figure className={styles.qr}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} width={160} height={160} alt="QR code for this website. Scan it with a computer’s camera, or open the link on a laptop." />
-              <figcaption>Or scan to open the same link elsewhere</figcaption>
-            </figure>
-          )}
         </div>
         <p className={styles.live} role="status" aria-live="polite">
           {copied === "ok" ? "The website link has been copied to your clipboard." : ""}
