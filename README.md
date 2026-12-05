@@ -24,7 +24,7 @@ npm run build && npm start   # http://localhost:3000
 
 ## Deploying (Vercel)
 
-Live site: <https://follow-the-star-sandy.vercel.app> (Vercel project `follow-the-star`, functions in
+Live site: <https://followthestartobethlehem.milansony.xyz> (also <https://followthestartobethlehem.vercel.app>; Vercel project `follow-the-star`, functions in
 Mumbai `bom1` next to the database; see `vercel.json`).
 
 The Vercel project is connected to <https://github.com/milan-sony/follow-the-star>: **every push to
