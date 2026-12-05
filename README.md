@@ -22,6 +22,25 @@ npm run build && npm start   # http://localhost:3000
 | `ANTHROPIC_API_KEY` (optional) | character chat at the stable | server only |
 | `DISCORD_WEBHOOK_URL` (optional) | owner alerts | server only |
 
+## Deploying (Vercel)
+
+Live site: <https://follow-the-star-sandy.vercel.app> (Vercel project `follow-the-star`, functions in
+Mumbai `bom1` next to the database; see `vercel.json`).
+
+The site is **not** connected to GitHub, so it does not redeploy by itself. To publish a change:
+
+```bash
+git commit ...                      # only committed code is deployed
+npx vercel login                    # once per computer
+bash scripts/deploy-vercel.sh       # uploads a clean copy of the last commit, then deploys
+```
+
+The script uploads `git archive HEAD`, not the project folder, so `.env.local` and other local files
+never leave this computer. Keys are stored in the Vercel project (Settings → Environment Variables),
+not in the code. If you change `NEXT_PUBLIC_SITE_URL` (for example, a custom domain), redeploy
+afterwards because it is built into the pages. To redeploy on every push instead, connect a GitHub repository
+under the Vercel project's Settings → Git.
+
 ## How the journey works
 
 - A help card opens on the first visit and is always available from the **?** button (or `H`).

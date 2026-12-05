@@ -229,7 +229,8 @@ async function partA(ctx: BrowserContext) {
     check(/All stories here discovered/i.test(count), `${loc}: counter says all discovered ("${count}")`);
     for (const [sid, hid] of hunts[loc]) await playHunt(page, sid, hid);
     if (loc === "stable") {
-      check((await page.getByTestId("open-chat").count()) === 0, "chat button hidden without an API key");
+      const chatOn = ((await (await page.request.get(`${BASE}/api/chat`)).json()) as { available: boolean }).available;
+      check((await page.getByTestId("open-chat").count()) === (chatOn ? 1 : 0), `chat button ${chatOn ? "shown (server has a key)" : "hidden (no API key)"}`);
       await shot(page, "a-stable");
     }
     await travel(page, keys[loc]);
