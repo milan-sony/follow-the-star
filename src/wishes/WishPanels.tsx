@@ -11,7 +11,7 @@ import { Modal } from "@/src/game/Overlays";
 import { Button } from "@/src/ui/kit";
 import { audio } from "@/src/audio/engine";
 import { CATEGORY_LABEL, MESSAGE_MAX, NAME_MAX, WISH_CATEGORIES, wishInputSchema, moderate, type WishCategory } from "./schema";
-import { connectSky, useStars } from "./useStars";
+import { connectSky, useStars, type Star } from "./useStars";
 import s from "./wishes.module.css";
 
 export const SUCCESS_TEXT = "Thank you for sharing your light. Your Christmas wish has been received and is awaiting approval.";
@@ -185,12 +185,59 @@ export function WishList() {
   return <WishListDialog />;
 }
 
+type Page = { stars: Star[]; total: number; page: number; pages: number; configured: boolean };
+
 function WishListDialog() {
   const close = () => useGame.getState().setUi({ wishList: false });
-  const { stars, total, status } = useStars();
+  const { total, status, lastUpdated } = useStars();
   const [filter, setFilter] = useState<"all" | WishCategory>("all");
+  const [query, setQuery] = useState("");
+  const [q, setQ] = useState(""); // debounced
+  const [page, setPage] = useState(0);
+  // the last result and which request it answered; "loading" = the shown result is for an older request
+  const [result, setResult] = useState<{ key: string; data: Page | null; failed: boolean }>({ key: "", data: null, failed: false });
+  const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => connectSky(), []);
-  const shown = filter === "all" ? stars : stars.filter((x) => x.category === filter);
+
+  // debounce typing, and go back to the first page whenever the search or filter changes
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setQ(query.trim());
+      setPage(0);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [query]);
+
+  // lastUpdated: refresh the open page when stars are approved or removed while the list is open
+  const key = `${page}|${q}|${filter}|${lastUpdated ?? 0}`;
+  useEffect(() => {
+    const ctl = new AbortController();
+    const params = new URLSearchParams({ list: "1", page: String(page) });
+    if (q) params.set("q", q);
+    if (filter !== "all") params.set("category", filter);
+    fetch(`/api/stars?${params}`, { cache: "no-store", signal: ctl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<Page>) : Promise.reject(new Error(String(r.status)))))
+      .then((d) => setResult({ key, data: d, failed: false }))
+      .catch((e: unknown) => {
+        if ((e as Error).name === "AbortError") return;
+        setResult((prev) => ({ key, data: prev.data, failed: true }));
+      });
+    return () => ctl.abort();
+  }, [key, page, q, filter]);
+  const data = result.data;
+  const failed = result.failed;
+  const loading = result.key !== key;
+
+  const go = (p: number) => {
+    setPage(p);
+    listRef.current?.scrollTo({ top: 0 });
+  };
+  const stars = data?.stars ?? [];
+  const pages = data?.pages ?? 1;
+  // the server may move us to the last page that still exists (if wishes were removed meanwhile)
+  const at = data && !loading ? data.page : page;
+  const searching = !!q || filter !== "all";
+
   return (
     <Modal title="Wishes in the sky" onClose={close} wide testId="wish-list">
       <div className={s.listHead}>
@@ -198,17 +245,6 @@ function WishListDialog() {
           <strong>{total}</strong> {total === 1 ? "star is" : "stars are"} shining
           <SkyStatusNote status={status} />
         </p>
-        <label className={s.filter}>
-          <span>Show</span>
-          <select className={s.input} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} data-autofocus>
-            <option value="all">All wishes</option>
-            {WISH_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABEL[c]}
-              </option>
-            ))}
-          </select>
-        </label>
         <Button
           onClick={() => {
             useGame.getState().setUi({ wishList: false, wishForm: true });
@@ -217,27 +253,76 @@ function WishListDialog() {
           Share your light ✦
         </Button>
       </div>
-      {status === "unconfigured" ? (
-        <p className={s.empty}>The shared wishing sky isn’t connected on this copy of the site yet.</p>
-      ) : status === "offline" && stars.length === 0 ? (
-        <p className={s.empty}>We couldn’t reach the wishing sky. Please check your connection — we’ll keep trying.</p>
-      ) : shown.length === 0 ? (
-        <p className={s.empty}>{status === "loading" ? "Gathering the stars…" : "No wishes here yet. Yours could be the first light."}</p>
-      ) : (
-        <ul className={s.wishes} data-testid="wish-items">
-          {shown.map((w) => (
-            <li key={w.id} className={`${s.wish} ${w.featured ? s.featured : ""}`}>
-              <p className={s.wishText}>{w.message}</p>
-              <p className={s.wishMeta}>
-                {w.name ? <span>— {w.name}</span> : <span>— A fellow traveller</span>}
-                <span className={s.tag}>{CATEGORY_LABEL[w.category as WishCategory] ?? "Wish"}</span>
-                {w.featured && <span className={s.tag}>✦ Featured</span>}
-              </p>
-            </li>
-          ))}
-        </ul>
+      <div className={s.listTools}>
+        <label className={s.search}>
+          <span className="sr-only">Search wishes</span>
+          <input
+            className={s.input}
+            type="search"
+            placeholder="Search wishes or names…"
+            value={query}
+            maxLength={60}
+            onChange={(e) => setQuery(e.target.value)}
+            data-autofocus
+            data-testid="wish-search"
+          />
+        </label>
+        <label className={s.filter}>
+          <span>Show</span>
+          <select
+            className={s.input}
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value as typeof filter);
+              setPage(0);
+            }}
+          >
+            <option value="all">All wishes</option>
+            {WISH_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABEL[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className={s.listScroll} ref={listRef}>
+        {status === "unconfigured" || data?.configured === false ? (
+          <p className={s.empty}>The shared wishing sky isn’t connected on this copy of the site yet.</p>
+        ) : failed && !data ? (
+          <p className={s.empty}>We couldn’t reach the wishing sky. Please check your connection — we’ll keep trying.</p>
+        ) : !data && loading ? (
+          <p className={s.empty}>Gathering the stars…</p>
+        ) : stars.length === 0 ? (
+          <p className={s.empty}>{searching ? "No wishes match your search." : "No wishes here yet. Yours could be the first light."}</p>
+        ) : (
+          <ul className={s.wishes} data-testid="wish-items" aria-busy={loading}>
+            {stars.map((w) => (
+              <li key={w.id} className={`${s.wish} ${w.featured ? s.featured : ""}`}>
+                <p className={s.wishText}>{w.message}</p>
+                <p className={s.wishMeta}>
+                  <span className={s.wishName}>— {w.name ?? "A fellow traveller"}</span>
+                  <span className={s.tag}>{CATEGORY_LABEL[w.category as WishCategory] ?? "Wish"}</span>
+                  {w.featured && <span className={s.tag}>✦ Featured</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {data && data.total > 0 && (
+        <nav className={s.pager} aria-label="Wish pages">
+          <Button variant="quiet" onClick={() => go(at - 1)} disabled={at === 0 || loading} data-testid="wish-prev">
+            ← Newer
+          </Button>
+          <span aria-live="polite" data-testid="wish-page">
+            Page {at + 1} of {pages} · {data.total} {searching ? (data.total === 1 ? "match" : "matches") : data.total === 1 ? "wish" : "wishes"}
+          </span>
+          <Button variant="quiet" onClick={() => go(at + 1)} disabled={at + 1 >= pages || loading} data-testid="wish-next">
+            Older →
+          </Button>
+        </nav>
       )}
-      {total > stars.length && <p className={s.hint}>Showing the {stars.length} most recent of {total} wishes.</p>}
     </Modal>
   );
 }

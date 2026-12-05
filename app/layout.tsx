@@ -14,15 +14,30 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 // Malayalam story text (loaded only when Malayalam glyphs are rendered: unicode-range subsetting)
 const notoMl = Noto_Serif_Malayalam({ variable: "--font-ml", subsets: ["malayalam"], weight: ["400", "600"], display: "swap", preload: false });
 
+const TITLE = "Follow the Star – A Living Bethlehem Experience";
+const SHORT = "Walk through an illustrated ancient Bethlehem, hear the Nativity story in English or Malayalam, play gentle puzzles and add your Christmas wish to a shared sky of stars.";
+
+// Link previews need absolute image URLs: set NEXT_PUBLIC_SITE_URL to the public address when deploying.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "Follow the Star – A Living Bethlehem Experience",
+  metadataBase: new URL(siteUrl),
+  title: TITLE,
   description:
     "An unforgettable journey through the story of the first Christmas. Explore an illustrated ancient Bethlehem, discover the Nativity story, play gentle puzzles and add your Christmas wish to a shared sky of stars.",
   applicationName: "Follow the Star",
   openGraph: {
-    title: "Follow the Star – A Living Bethlehem Experience",
-    description: "An unforgettable journey through the story of the first Christmas.",
+    title: TITLE,
+    description: SHORT,
     type: "website",
+    siteName: "Follow the Star",
+    locale: "en_GB",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: SHORT,
   },
 };
 

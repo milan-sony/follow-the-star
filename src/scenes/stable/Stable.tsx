@@ -12,6 +12,7 @@ import { Hotspot, HiddenItem } from "@/src/game/Hotspot";
 import { travelTo } from "@/src/game/HUD";
 import { useGame } from "@/src/state/store";
 import { ItemIcon } from "@/src/minigames/icons";
+import { Bucket, Bell, StableLantern } from "@/src/art/huntItems";
 import { SceneFrame, Layer, Atmosphere } from "../common";
 import anim from "@/src/art/anim.module.css";
 
@@ -149,11 +150,7 @@ function StableGroup() {
       <StableFront x={SX} y={SY} />
       {/* lantern hanging from the beam (hidden object) */}
       <HiddenItem hunt="stable-hunt" item="lantern" x={862} y={630}>
-        <g>
-          <line x1={862} y1={596} x2={862} y2={618} stroke="#3b281b" strokeWidth={2} />
-          <circle cx={862} cy={630} r={26} fill="url(#g-windowhalo)" className={anim.flicker} />
-          <path d="M855 618 h14 l2 18 h-18 z" fill="#ffd98a" stroke="#5a3a1a" strokeWidth={1.2} />
-        </g>
+        <StableLantern x={862} y={630} />
       </HiddenItem>
     </g>
   );
@@ -210,22 +207,4 @@ function Visitors() {
   );
 }
 
-function Bucket({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-12 -18 L12 -18 L9 2 L-9 2 Z" fill="#7a5234" stroke="#3b281b" strokeWidth={1} />
-      <path d="M-11 -11 H11 M-10 -4 H10" stroke="#3b281b" strokeWidth={1.2} />
-      <path d="M-12 -18 Q0 -34 12 -18" stroke="#3b281b" strokeWidth={1.6} fill="none" />
-    </g>
-  );
-}
 
-function Bell({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-7 0 Q-8 -14 0 -15 Q8 -14 7 0 Z" fill="#c99a35" stroke="#6b4a12" strokeWidth={0.8} />
-      <circle cx={0} cy={1.5} r={2} fill="#6b4a12" />
-      <path d="M0 -15 v-4" stroke="#6b4a2e" strokeWidth={1.6} />
-    </g>
-  );
-}

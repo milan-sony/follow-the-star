@@ -1,13 +1,15 @@
 // The in-game form: send a wish, press "Share another wish", send a second one.
 // Cleanup afterwards: delete rows whose message starts with "[form test]".
 import { chromium } from "@playwright/test";
+import { seed } from "./seed.mjs";
 const BASE = process.env.BASE ?? "http://localhost:3000";
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+await seed(page);
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(BASE);
-await page.getByTestId("skip-intro").click();
+if (await page.getByTestId("skip-intro").count()) await page.getByTestId("skip-intro").click();
 await page.getByTestId("enter-village").click({ timeout: 20000 });
 await page.waitForTimeout(3500);
 await page.keyboard.press("5");

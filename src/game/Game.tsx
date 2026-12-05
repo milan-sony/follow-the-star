@@ -18,6 +18,7 @@ import StoryPanel from "./StoryPanel";
 import GameShell from "@/src/minigames/GameShell";
 import { HelpPanel, JourneyMap, SettingsPanel, TravelTransition } from "./Overlays";
 import { WishForm, WishList } from "@/src/wishes/WishPanels";
+import { ChatLauncher, ChatPanel } from "@/src/chat/ChatPanel";
 import SmallWindowNotice from "./SmallWindowNotice";
 import s from "./game.module.css";
 
@@ -55,6 +56,20 @@ export default function Game() {
   const location = useGame((st) => st.ui.location);
   const settings = useGame((st) => st.settings);
   const loadContent = useContentStore((st) => st.load);
+
+  // First time in the village: show the "how to explore" card once the travel animation has finished.
+  const traveling = useGame((st) => st.ui.traveling);
+  const helpSeen = useGame((st) => st.progress.helpSeen);
+  useEffect(() => {
+    if (phase !== "world" || traveling || helpSeen) return;
+    const t = window.setTimeout(() => {
+      const st = useGame.getState();
+      if (st.ui.phase !== "world" || st.ui.traveling || st.progress.helpSeen) return;
+      st.markHelpSeen();
+      st.setUi({ help: true });
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [phase, traveling, helpSeen]);
 
   useEffect(() => {
     void loadContent();
@@ -161,6 +176,8 @@ export default function Game() {
           <JourneyMap />
           <SettingsPanel />
           <HelpPanel />
+          <ChatLauncher />
+          <ChatPanel />
         </>
       )}
       {phase === "finale" && (

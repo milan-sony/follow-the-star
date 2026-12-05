@@ -8,7 +8,14 @@
 .holyPulse,
 .twinkle,
 .drift,
-.float {
+.float,
+.shift,
+.bow,
+.wander,
+.tail,
+.nod,
+.ear,
+.glint {
   transform-box: fill-box;
   will-change: transform, opacity;
 }
@@ -111,4 +118,84 @@
 @keyframes water {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 0.9; }
+}
+
+/* ---- life: small, smooth, desynchronised movement (durations/delays set per instance) ---- */
+
+/* people: slow weight shift from foot to foot */
+.shift {
+  transform-origin: 50% 100%;
+  animation: shift 8s ease-in-out infinite;
+}
+@keyframes shift {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(1.6px) rotate(0.9deg); }
+  50% { transform: translateX(0) rotate(0deg); }
+  75% { transform: translateX(-1.6px) rotate(-0.9deg); }
+}
+
+/* kneeling/praying people: a gentle bow */
+.bow {
+  transform-origin: 50% 100%;
+  animation: bow 7s ease-in-out infinite;
+}
+@keyframes bow {
+  0%, 100% { transform: rotate(0deg); }
+  45%, 60% { transform: rotate(-2.2deg) translateY(1px); }
+}
+
+/* animals: amble a few steps one way, pause, amble back */
+.wander {
+  animation: wander 20s ease-in-out infinite;
+}
+@keyframes wander {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  24% { transform: translateX(-7px) translateY(-0.6px); }
+  40%, 55% { transform: translateX(-9px); }
+  75% { transform: translateX(5px); }
+  85% { transform: translateX(5px); }
+}
+
+/* tails swish */
+.tail {
+  transform-origin: 0% 0%;
+  animation: tail 2.8s ease-in-out infinite;
+}
+@keyframes tail {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(14deg); }
+}
+
+/* heads: slow nod down to graze / look around */
+.nod {
+  transform-origin: 100% 100%;
+  animation: nod 9s ease-in-out infinite;
+}
+@keyframes nod {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  65%, 85% { transform: rotate(-7deg); }
+}
+
+/* ears twitch now and then */
+.ear {
+  transform-origin: 50% 100%;
+  animation: ear 6s ease-in-out infinite;
+}
+@keyframes ear {
+  0%, 90%, 100% { transform: rotate(0deg); }
+  93% { transform: rotate(-12deg); }
+  96% { transform: rotate(6deg); }
+}
+
+/* hidden objects: a brief sparkle every few seconds while a search is running */
+.glint {
+  transform-origin: 50% 50%;
+  animation: glint 5.5s ease-in-out infinite;
+  opacity: 0;
+}
+@keyframes glint {
+  0%, 80%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  88% { opacity: 1; transform: scale(1) rotate(45deg); }
+  94% { opacity: 0; transform: scale(0.5) rotate(90deg); }
 }

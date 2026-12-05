@@ -10,13 +10,21 @@ import { audio } from "@/src/audio/engine";
 import { camera, huntPositions } from "./camera";
 import { useTooltip } from "./Hotspot";
 import { Button, IconButton } from "@/src/ui/kit";
-import { journeyMilestones, finaleUnlocked } from "./progress";
+import { HUNT_ICONS } from "@/src/art/huntItems";
+import { journeyMilestones, finaleUnlocked, travelBlock, travelBlockMessage, storiesAt } from "./progress";
 import s from "./hud.module.css";
 
 export function travelTo(loc: LocationId) {
   const st = useGame.getState();
   if (st.ui.location === loc && st.ui.phase === "world") {
     st.setUi({ map: false });
+    return;
+  }
+  const block = travelBlock(st.progress, loc);
+  if (block) {
+    audio.sfx("wrong");
+    st.setUi({ map: false });
+    st.toast(travelBlockMessage(block), "notice");
     return;
   }
   audio.sfx("whoosh");
@@ -54,6 +62,7 @@ export default function HUD() {
         <div className={s.location} aria-live="polite">
           <span className={s.locName}>{meta.name}</span>
           <span className={s.locSub}>{meta.subtitle}</span>
+          <StoryCount />
         </div>
       </div>
 
@@ -117,6 +126,21 @@ export default function HUD() {
   );
 }
 
+/** "Stories here: 3 of 6" — the gate to the next place opens when every story here has been opened. */
+function StoryCount() {
+  const location = useGame((st) => st.ui.location);
+  const discovered = useGame((st) => st.progress.discovered);
+  const here = storiesAt(location);
+  if (!here.length) return null;
+  const seen = here.filter((x) => discovered.includes(x.id)).length;
+  const all = seen === here.length;
+  return (
+    <span className={s.storyCount} data-complete={all ? "true" : "false"} data-testid="story-count">
+      {all ? "✦ All stories here discovered" : `Stories discovered here: ${seen} of ${here.length}`}
+    </span>
+  );
+}
+
 function JourneyBar() {
   const progress = useGame((st) => st.progress);
   const location = useGame((st) => st.ui.location);
@@ -129,6 +153,7 @@ function JourneyBar() {
         {LOCATIONS.map((l, i) => {
           const visited = progress.visited.includes(l.id);
           const here = l.id === location;
+          const locked = !here && !!travelBlock(progress, l.id);
           return (
             <li key={l.id}>
               {i > 0 && <span className={s.link} data-on={visited ? "true" : "false"} aria-hidden="true" />}
@@ -137,20 +162,21 @@ function JourneyBar() {
                 className={s.node}
                 data-here={here ? "true" : "false"}
                 data-visited={visited ? "true" : "false"}
+                data-locked={locked ? "true" : "false"}
                 onClick={() => travelTo(l.id)}
-                aria-label={`${l.name}${here ? " (you are here)" : visited ? " (visited)" : ""}. Press ${i + 1} to travel.`}
+                aria-label={`${l.name}${here ? " (you are here)" : visited ? " (visited)" : locked ? " (opens after you discover every story before it)" : ""}. Press ${i + 1} to travel.`}
                 aria-current={here ? "location" : undefined}
                 title={`${l.name} (${i + 1})`}
                 data-testid={`node-${l.id}`}
               >
-                <span aria-hidden="true">{visited ? "✦" : i + 1}</span>
+                <span aria-hidden="true">{visited ? "✦" : locked ? <LockIcon /> : i + 1}</span>
               </button>
             </li>
           );
         })}
       </ol>
       <span className={s.journeyCount}>
-        {done}/{items.length} discoveries
+        {done}/{items.length} milestones
       </span>
       {finale && (
         <Button
@@ -205,7 +231,8 @@ function HuntTracker() {
           const f = hunt.found.includes(it.id);
           return (
             <li key={it.id} data-found={f ? "true" : "false"}>
-              <span aria-hidden="true">{f ? "✓" : "○"}</span> {it.label}
+              <HuntIcon id={`${hunt.id}:${it.id}`} found={f} />
+              <span className={s.huntLabel}>{it.label}</span>
               <span className="sr-only">{f ? " — found" : " — not yet found"}</span>
             </li>
           );
@@ -229,6 +256,21 @@ function HuntTracker() {
   );
 }
 
+/** Small picture of what to look for (the same drawing as in the scene), ticked once found. */
+function HuntIcon({ id, found }: { id: string; found: boolean }) {
+  const icon = HUNT_ICONS[id];
+  return (
+    <span className={s.huntIcon} data-found={found ? "true" : "false"} aria-hidden="true">
+      {icon && (
+        <svg viewBox={`${-icon[1]} ${-icon[1]} ${icon[1] * 2} ${icon[1] * 2}`} width="34" height="34">
+          {icon[0]}
+        </svg>
+      )}
+      {found && <span className={s.huntTick}>✓</span>}
+    </span>
+  );
+}
+
 function ZoomControls() {
   return (
     <div className={s.zoom} role="group" aria-label="Camera">
@@ -245,14 +287,16 @@ function ZoomControls() {
 function Toasts() {
   const toasts = useGame((st) => st.ui.toasts);
   const dismiss = useGame((st) => st.dismissToast);
+  // the wishing sky and the stable have a second row of controls above the journey bar
+  const raised = useGame((st) => st.ui.location === "crib" || st.ui.location === "stable");
   useEffect(() => {
     if (toasts.length === 0) return;
     const t = toasts[0];
-    const h = window.setTimeout(() => dismiss(t.id), t.tone === "reward" ? 6500 : 4800);
+    const h = window.setTimeout(() => dismiss(t.id), t.tone === "notice" ? 8000 : t.tone === "reward" ? 6500 : 4800);
     return () => window.clearTimeout(h);
   }, [toasts, dismiss]);
   return (
-    <div className={s.toasts} role="status" aria-live="polite">
+    <div className={s.toasts} role="status" aria-live="polite" data-raised={raised ? "true" : "false"}>
       {toasts.map((t) => (
         <div key={t.id} className={s.toast} data-tone={t.tone}>
           {t.text}
@@ -273,6 +317,15 @@ function SceneTooltip() {
       <strong>{tip.label}</strong>
       {tip.hint && <span>{tip.hint}</span>}
     </div>
+  );
+}
+
+export function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+      <path d="M5 7V5a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.8" fill="none" />
+    </svg>
   );
 }
 

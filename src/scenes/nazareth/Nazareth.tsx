@@ -10,6 +10,7 @@ import { Figure } from "@/src/art/figures";
 import { Olive, Cypress, Bush, Rock, GrassTuft, Donkey, Goat, Dove } from "@/src/art/nature";
 import { Lantern, Jar, Basket, WoodPile, Signpost, LightPool, Fence, Sack } from "@/src/art/props";
 import { FABRIC } from "@/src/art/palette";
+import { Spindle, Loaf } from "@/src/art/huntItems";
 import { Hotspot, HiddenItem } from "@/src/game/Hotspot";
 import { travelTo } from "@/src/game/HUD";
 import anim from "@/src/art/anim.module.css";
@@ -215,22 +216,4 @@ function Village() {
   return <g>{sortPlaced(items)}</g>;
 }
 
-function Spindle({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(-25)`}>
-      <line x1={0} y1={-12} x2={0} y2={10} stroke="#8a6a3e" strokeWidth={1.6} />
-      <ellipse cx={0} cy={4} rx={4.5} ry={2} fill="#9a6c45" />
-      <ellipse cx={0} cy={-3} rx={5} ry={6} fill="#efe2c4" stroke="#bfae8a" strokeWidth={0.6} />
-    </g>
-  );
-}
 
-function Loaf({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <ellipse cx={0} cy={1} rx={9} ry={4} fill="#000" opacity={0.25} />
-      <ellipse cx={0} cy={-2} rx={8.5} ry={5} fill="#c98a42" stroke="#8a5a26" strokeWidth={0.7} />
-      <path d="M-4 -4 q4 -2 8 0" stroke="#f0c27a" strokeWidth={1} fill="none" />
-    </g>
-  );
-}

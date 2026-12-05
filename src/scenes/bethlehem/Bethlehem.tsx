@@ -11,6 +11,7 @@ import { Figure } from "@/src/art/figures";
 import { Olive, Palm, Cypress, Bush, Donkey, Goat, Dove, GrassTuft } from "@/src/art/nature";
 import { Lantern, Well, Stall, Oven, Jar, Sack, Basket, WoodPile, Signpost, OilLamp, LightPool, Trough } from "@/src/art/props";
 import { FABRIC } from "@/src/art/palette";
+import { Scroll, Coin, ToyDonkey, HangingStar, Hammer, Saw, Chisel, Plane } from "@/src/art/huntItems";
 import { Hotspot, HiddenItem } from "@/src/game/Hotspot";
 import { travelTo } from "@/src/game/HUD";
 import { SceneFrame, Layer, Plateau, Street, Patch, Horizon, Atmosphere, grid, sortPlaced, type Placed } from "../common";
@@ -175,10 +176,11 @@ function Village() {
   add(
     600,
     700,
-    <Hotspot key="villagers" id="bt-villagers" label="Villagers" hint="Hear the news of the town" at={[S(690, 720).x, S(690, 720).y]}>
-      <Figure {...S(590, 700)} size={48} look="villagerA" pose="carry" />
-      <Figure {...S(700, 720)} size={48} look="villagerC" pose="stand" flip delay={0.6} />
-      <Figure {...S(735, 690)} size={34} look="child" pose="wave" idle="bob" />
+    // on the open square left of the well (they used to stand behind the inn, out of sight)
+    <Hotspot key="villagers" id="bt-villagers" label="Villagers" hint="Hear the news of the town" at={[S(560, 680).x, S(560, 680).y]}>
+      <Figure {...S(515, 685)} size={48} look="villagerC" pose="stand" delay={0.6} />
+      <Figure {...S(590, 700)} size={48} look="villagerA" pose="carry" flip />
+      <Figure {...S(560, 625)} size={34} look="child" pose="wave" idle="bob" />
     </Hotspot>,
     30,
   );
@@ -265,8 +267,8 @@ function Village() {
   add(565, 215, <HiddenItem key="hi-dove" hunt="market-hunt" item="dove" {...dove}><Dove x={dove.x - 8} y={dove.y} s={1.2} /></HiddenItem>, 200);
   const lamp = S(380, 765);
   add(380, 765, <HiddenItem key="hi-lamp" hunt="market-hunt" item="lamp" {...lamp}><OilLamp x={lamp.x} y={lamp.y} s={1.1} /></HiddenItem>);
-  const coin = S(720, 680);
-  add(720, 680, <HiddenItem key="hi-coin" hunt="market-hunt" item="coin" {...coin} r={18}><Coin x={coin.x} y={coin.y} /></HiddenItem>);
+  const coin = S(560, 725);
+  add(560, 725, <HiddenItem key="hi-coin" hunt="market-hunt" item="coin" {...coin} r={18}><Coin x={coin.x} y={coin.y} /></HiddenItem>);
   const toy = S(250, 600);
   add(250, 595, <HiddenItem key="hi-toy" hunt="market-hunt" item="toy" {...toy}><ToyDonkey x={toy.x} y={toy.y} /></HiddenItem>);
   const star = S(895, 540, 48);
@@ -311,82 +313,11 @@ function TownGate() {
   );
 }
 
-function Scroll({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect x={-11} y={-6} width={22} height={9} rx={2} fill="#efe2c4" stroke="#8a6a3e" strokeWidth={0.8} />
-      <circle cx={-11} cy={-1.5} r={4.6} fill="#c9a06a" stroke="#6b4425" strokeWidth={0.8} />
-      <circle cx={11} cy={-1.5} r={4.6} fill="#c9a06a" stroke="#6b4425" strokeWidth={0.8} />
-      <rect x={-2} y={-6} width={4} height={9} fill="#7a2e3a" />
-    </g>
-  );
-}
 
-function Coin({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <ellipse rx={6} ry={3.2} fill="#d9dde6" stroke="#8a8f9a" strokeWidth={0.8} />
-      <ellipse rx={2.4} ry={1.2} fill="#b8bcc6" />
-    </g>
-  );
-}
 
-function ToyDonkey({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(0.45)`}>
-      <circle cx={-16} cy={2} r={4} fill="#553823" />
-      <circle cx={16} cy={2} r={4} fill="#553823" />
-      <rect x={-20} y={-6} width={40} height={4} fill="#7a5234" />
-      <Donkey x={0} y={-4} s={0.6} />
-    </g>
-  );
-}
 
-function HangingStar({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <line x1={0} y1={-14} x2={0} y2={-6} stroke="#c9b48a" strokeWidth={0.8} />
-      <circle r={9} fill="url(#g-starglow)" />
-      <path d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#f6d27a" />
-    </g>
-  );
-}
 
-function Hammer({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(-20)`}>
-      <rect x={-1.5} y={-14} width={3} height={16} rx={1} fill="#9a6c45" />
-      <rect x={-6} y={-17} width={12} height={5} rx={1} fill="#8a8f9a" stroke="#4a4e58" strokeWidth={0.6} />
-    </g>
-  );
-}
 
-function Saw({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(-8)`}>
-      <path d="M-14 -2 L10 -6 L10 0 L-14 2 Z" fill="#b8bcc6" stroke="#5a5e68" strokeWidth={0.6} />
-      <path d="M-14 2 l2 2 l2 -2 l2 2 l2 -2 l2 2 l2 -2 l2 2 l2 -2 l2 2 l2 -2 l2 2" stroke="#5a5e68" strokeWidth={0.6} fill="none" />
-      <rect x={10} y={-8} width={7} height={9} rx={2} fill="#9a6c45" />
-    </g>
-  );
-}
 
-function Chisel({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(30)`}>
-      <rect x={-1.6} y={-12} width={3.2} height={9} rx={1} fill="#9a6c45" />
-      <path d="M-1.6 -3 L1.6 -3 L1.2 6 L-1.2 6 Z" fill="#b8bcc6" />
-    </g>
-  );
-}
 
-function Plane({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-12 0 L12 0 L10 -6 L-10 -6 Z" fill="#9a6c45" stroke="#553823" strokeWidth={0.6} />
-      <path d="M-4 -6 Q0 -13 4 -6" fill="#7a5234" />
-      <rect x={-1} y={-8} width={2} height={3} fill="#b8bcc6" />
-    </g>
-  );
-}
 

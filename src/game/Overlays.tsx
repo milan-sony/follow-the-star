@@ -11,8 +11,9 @@ import type { LocationId } from "@/src/content/types";
 import { narrator } from "@/src/audio/narration";
 import { Button, CloseButton, Kbd, Ornament, Slider, Toggle, useDialog } from "@/src/ui/kit";
 import { travelTo } from "./HUD";
-import { ALL_GAMES, finaleUnlocked, journeyMilestones } from "./progress";
+import { ALL_GAMES, finaleUnlocked, journeyMilestones, storiesAt, travelBlock } from "./progress";
 import { audio } from "@/src/audio/engine";
+import { useChatAvailable } from "@/src/chat/ChatPanel";
 import s from "./overlays.module.css";
 
 export function Modal({ title, onClose, children, wide, testId }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; testId?: string }) {
@@ -78,13 +79,17 @@ export function JourneyMap() {
             const [x, y] = MAP_POS[l.id];
             const visited = progress.visited.includes(l.id);
             const here = l.id === location;
+            const locked = !here && !!travelBlock(progress, l.id);
+            const seen = storiesAt(l.id).filter((x) => progress.discovered.includes(x.id)).length;
+            const total = storiesAt(l.id).length;
             return (
               <g
                 key={l.id}
                 role="button"
                 tabIndex={0}
                 className={s.mapNode}
-                aria-label={`Travel to ${l.name}${here ? " (you are here)" : visited ? " (visited)" : ""}`}
+                aria-label={`Travel to ${l.name}${here ? " (you are here)" : visited ? " (visited)" : locked ? " (locked until every story before it is discovered)" : ""}. ${seen} of ${total} stories discovered.`}
+                data-locked={locked ? "true" : "false"}
                 onClick={() => travelTo(l.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -94,15 +99,20 @@ export function JourneyMap() {
                 }}
                 data-testid={`map-${l.id}`}
               >
+                {/* one click area over the circle and its labels (the gaps between them are clickable too) */}
+                <rect x={x - 78} y={y - 28} width={156} height={110} rx={12} fill="transparent" />
                 <circle cx={x} cy={y} r={here ? 26 : 22} fill={here ? "#e8b84a" : visited ? "#1e3a8a" : "#fff4de"} stroke="#7a5212" strokeWidth={2} />
                 <text x={x} y={y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill={here ? "#1d1404" : visited ? "#f6d27a" : "#7a5212"}>
-                  {visited ? "✦" : i + 1}
+                  {visited ? "✦" : locked ? "🔒" : i + 1}
                 </text>
                 <text x={x} y={y + 44} textAnchor="middle" fontSize="15" fontFamily="var(--font-display)" fontWeight="600" fill="#3a2610">
                   {l.name}
                 </text>
                 <text x={x} y={y + 60} textAnchor="middle" fontSize="12" fontStyle="italic" fill="#6b5232">
                   {l.subtitle}
+                </text>
+                <text x={x} y={y + 76} textAnchor="middle" fontSize="11.5" fill={seen === total ? "#7a5212" : "#6b5232"}>
+                  {seen === total ? "✦ all stories discovered" : `stories ${seen} / ${total}`}
                 </text>
               </g>
             );
@@ -122,7 +132,9 @@ export function JourneyMap() {
             Activities completed: {gamesDone.length} of {ALL_GAMES.length}
           </h3>
           <p className={s.note}>{gamesDone.length ? gamesDone.map((g) => GAME_META[g].title).join(" · ") : "Look for glowing places to discover stories and activities."}</p>
-          <p className={s.note}>Everything is optional — explore in any order. Press the number keys 1–5 to travel.</p>
+          <p className={s.note}>
+            Open every story in a place to unlock the next one (quizzes and games are optional). You can always go back. Press the number keys 1–5 to travel.
+          </p>
           {finaleUnlocked(progress) && (
             <Button
               onClick={() => {
@@ -165,10 +177,10 @@ export function SettingsPanel() {
         <Slider id="set-sfxvol" label="Effects volume" value={settings.sfx} onChange={(v) => set({ sfx: v })} />
         <h3 className={s.h3}>Narration</h3>
         <Slider id="set-narr" label="Narration volume" value={settings.narration} onChange={(v) => set({ narration: v })} />
-        <div className={s.field}>
-          <span>Narrator</span>
-          <Button variant="quiet" onClick={() => void testVoice()} data-testid="test-voice">
-            Test
+        <div className={s.voiceRow}>
+          <span>Narrator voice</span>
+          <Button variant="ghost" onClick={() => void testVoice()} data-testid="test-voice">
+            ♪ Test the voice
           </Button>
         </div>
         <p className={s.note}>
@@ -202,51 +214,97 @@ export function SettingsPanel() {
 
 export function HelpPanel() {
   const open = useGame((st) => st.ui.help);
+  const chatOn = useChatAvailable();
   if (!open) return null;
   const close = () => useGame.getState().setUi({ help: false });
   return (
-    <Modal title="How to Explore" onClose={close} testId="help">
+    <Modal title="Welcome — how to explore" onClose={close} testId="help">
       <div className={s.help}>
-        <p>
-          Welcome to Bethlehem! Places, people and objects that <strong>glow gold when you point at them</strong> can be clicked. A little ✦ sparkle marks things you haven’t discovered yet.
-        </p>
+        <ol className={s.steps}>
+          <li>
+            <strong>Look around.</strong> Drag the scene with your mouse (or use the arrow keys) and zoom with the mouse wheel.
+          </li>
+          <li>
+            <strong>Click anything that glows gold.</strong> People, houses and objects open a story card. A little ✦ sparkle marks stories you haven’t opened yet.
+          </li>
+          <li>
+            <strong>Listen or read.</strong> Each story card has a ♪ Listen button and an English / മലയാളം switch.
+          </li>
+          <li>
+            <strong>Open every story to move on.</strong> The top-left counter shows how many stories you’ve discovered here; when all are open, the next place on the journey unlocks.
+          </li>
+          <li>
+            <strong>Games and quizzes are optional</strong> — every one has a Hint button and can be replayed.
+          </li>
+          <li>
+            {chatOn ? (
+              <>
+                <strong>At the stable</strong>, chat with the people of the Nativity. Then add your own wish as a star in the shared sky.
+              </>
+            ) : (
+              <>
+                <strong>At the end of the journey</strong>, add your own wish as a star in the shared sky.
+              </>
+            )}
+          </li>
+        </ol>
+        <h3 className={s.h3}>Keyboard</h3>
         <ul className={s.keys}>
           <li>
-            <span>Look around</span> drag with the mouse, or use the <Kbd>←</Kbd> <Kbd>↑</Kbd> <Kbd>→</Kbd> <Kbd>↓</Kbd> keys
+            <span>Look around</span>
+            <span>
+              <Kbd>←</Kbd> <Kbd>↑</Kbd> <Kbd>→</Kbd> <Kbd>↓</Kbd> · zoom <Kbd>+</Kbd> <Kbd>−</Kbd>
+            </span>
           </li>
           <li>
-            <span>Zoom</span> mouse wheel, or <Kbd>+</Kbd> / <Kbd>−</Kbd>
+            <span>Move between places</span>
+            <span>
+              <Kbd>Tab</Kbd> then <Kbd>Enter</Kbd>
+            </span>
           </li>
           <li>
-            <span>Explore with the keyboard</span> <Kbd>Tab</Kbd> to move between places, <Kbd>Enter</Kbd> to open
+            <span>Journey map</span>
+            <span>
+              <Kbd>M</Kbd> · travel <Kbd>1</Kbd>–<Kbd>5</Kbd>
+            </span>
           </li>
           <li>
-            <span>Close a panel</span> <Kbd>Esc</Kbd>
+            <span>Close a panel</span>
+            <span>
+              <Kbd>Esc</Kbd>
+            </span>
           </li>
           <li>
-            <span>Journey map</span> <Kbd>M</Kbd> · travel with <Kbd>1</Kbd>–<Kbd>5</Kbd>
-          </li>
-          <li>
-            <span>Sound on/off</span> <Kbd>S</Kbd> · <span>Fullscreen</span> <Kbd>F</Kbd> · <span>Help</span> <Kbd>H</Kbd>
+            <span>Sound · fullscreen · help</span>
+            <span>
+              <Kbd>S</Kbd> · <Kbd>F</Kbd> · <Kbd>H</Kbd>
+            </span>
           </li>
         </ul>
-        <p>
-          Every activity has a <strong>Hint</strong> button and can be replayed. Nothing is required — wander wherever you like, and add your own wish to the shared sky above the stable.
-        </p>
-        <p className={s.note}>
-          Bible quotations are from the World English Bible (public domain). Story narration is original; customs and traditions are labelled as such.
-        </p>
-        <p className={s.note} lang="ml">
-          മലയാളം: വേദഭാഗങ്ങൾ ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ (IRV) മലയാളം ബൈബിളിൽ നിന്ന്.{" "}
-          <span lang="en">
-            Malayalam Bible quotations: Indian Revised Version (IRV) Malayalam, © 2017, 2019 Bridge Communication Systems, used under{" "}
+        <details className={s.credits}>
+          <summary>Sources & credits</summary>
+          <p className={s.note}>
+            Bible quotations are from the World English Bible (public domain). Story narration is original; customs and traditions are labelled as such.
+          </p>
+          <p className={s.note}>
+            <span lang="ml">മലയാളം: വേദഭാഗങ്ങൾ ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ (IRV) മലയാളം ബൈബിളിൽ നിന്ന്.</span> Malayalam Bible quotations: Indian Revised Version (IRV)
+            Malayalam, © 2017, 2019 Bridge Communication Systems, used under{" "}
             <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
               CC BY-SA 4.0
             </a>{" "}
-            (source: <a href="https://ebible.org/mal/" target="_blank" rel="noopener noreferrer">ebible.org/mal</a>; quoted unchanged). Narration voice
-            (English and Malayalam): generated with Sarvam AI (Bulbul v3, voice “Varun”).
-          </span>
-        </p>
+            (source:{" "}
+            <a href="https://ebible.org/mal/" target="_blank" rel="noopener noreferrer">
+              ebible.org/mal
+            </a>
+            ; quoted unchanged).
+          </p>
+          <p className={s.note}>Narration voice (English and Malayalam): generated with Sarvam AI (Bulbul v3, voice “Varun”).</p>
+        </details>
+        <div className={s.helpActions}>
+          <Button onClick={close} data-autofocus data-testid="help-start">
+            Start exploring ✦
+          </Button>
+        </div>
       </div>
     </Modal>
   );

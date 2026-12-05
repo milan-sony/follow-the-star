@@ -220,7 +220,7 @@ function Field() {
   /* ---------- hidden lambs ---------- */
   const lamb = (k: string, i: number, j: number, flip = false, bias = 0) => {
     const p = S(i, j);
-    add(i, j, <HiddenItem key={`hi-${k}`} hunt="sheep-hunt" item={k} {...p} r={20}><Sheep x={p.x} y={p.y} s={0.55} flip={flip} tone={2} /></HiddenItem>, bias);
+    add(i, j, <HiddenItem key={`hi-${k}`} hunt="sheep-hunt" item={k} {...p} r={20}><Sheep x={p.x} y={p.y} s={0.55} flip={flip} tone={2} still /></HiddenItem>, bias);
   };
   lamb("lamb1", 25, 520, false, -5); // behind the big rocks on the left
   lamb("lamb2", 945, 175, true, 5); // under an olive tree

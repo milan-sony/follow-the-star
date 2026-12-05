@@ -146,8 +146,10 @@
 .hunt {
   position: absolute;
   left: 22px;
-  top: 96px;
-  width: 270px;
+  top: 112px;
+  width: 290px;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
   padding: 16px 18px;
   border-radius: var(--radius-m);
   background: rgba(8, 14, 38, 0.86);
@@ -185,8 +187,50 @@
   font-size: 0.92rem;
 }
 
+.huntList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .huntList li[data-found="true"] {
   color: var(--c-success);
+}
+
+.huntList li[data-found="true"] .huntLabel {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+}
+
+.huntIcon {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 244, 222, 0.22), rgba(255, 244, 222, 0.06));
+  border: 1px solid var(--glass-border);
+}
+
+.huntIcon[data-found="true"] {
+  border-color: var(--c-success);
+}
+
+.huntTick {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #102010;
+  background: var(--c-success);
 }
 
 .huntActions {
@@ -225,16 +269,21 @@
 }
 
 /* ---- toasts ---- */
+/* above the bottom row (journey bar, zoom) so they never cover its buttons */
 .toasts {
   position: absolute;
   left: 50%;
-  bottom: 22px;
+  bottom: 92px;
   transform: translateX(-50%);
   display: grid;
   gap: 8px;
   justify-items: center;
   pointer-events: none;
   width: min(620px, 60vw);
+}
+
+.toasts[data-raised="true"] {
+  bottom: 160px;
 }
 
 .toast {
@@ -305,4 +354,28 @@
     opacity: 0;
     transform: translate(-50%, calc(-100% - 4px));
   }
+}
+
+.toast[data-tone="notice"] {
+  border-radius: 16px;
+  max-width: min(620px, 88vw);
+  line-height: 1.4;
+  border-color: var(--c-gold-2);
+  color: var(--c-cream);
+}
+
+.storyCount {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--c-cream-dim);
+  letter-spacing: 0.02em;
+}
+
+.storyCount[data-complete="true"] {
+  color: var(--c-gold-2);
+}
+
+.node[data-locked="true"] {
+  opacity: 0.6;
 }

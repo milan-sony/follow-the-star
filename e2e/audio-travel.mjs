@@ -1,5 +1,6 @@
 // Records the site's audio output while travelling between places and reports clipping / clicks.
 import { chromium } from "@playwright/test";
+import { seed } from "./seed.mjs";
 const base = "http://localhost:3000";
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
@@ -37,8 +38,9 @@ await page.addInitScript(() => {
     return orig.call(this, dest, ...rest);
   };
 });
+await seed(page);
 for (let i = 0; i < 30; i++) { try { await page.goto(base); break; } catch { await page.waitForTimeout(1000); } }
-await page.getByTestId("skip-intro").click();
+if (await page.getByTestId("skip-intro").count()) await page.getByTestId("skip-intro").click();
 await page.getByTestId("enter-village").click({ timeout: 20000 });
 await page.waitForTimeout(6000);
 const marks = [];

@@ -28,8 +28,8 @@ const STAR_X = 1200;
 /** wish stars fill the band of sky between y=170 and y=900; the Star of Bethlehem sits at its centre */
 const skyY = (py: number) => 170 + ((py - 0.06) / 0.68) * 730;
 const STAR_Y = skyY(0.4);
-/** Visual density cap: the sky shows the newest/featured stars; the list shows all loaded. */
-const MAX_SKY_STARS = 320;
+/** Soft glow halos are drawn only for the brightest stars, so very busy skies stay smooth. */
+const GLOW_LIMIT = 260;
 
 export default function Crib() {
   const [selected, setSelected] = useState<string | null>(null);
@@ -57,16 +57,29 @@ export default function Crib() {
 function WishSky({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
   const stars = useStars((s) => s.stars);
   const reduced = useReducedMotion();
-  const shown = stars.slice(0, MAX_SKY_STARS);
-  const placed = useMemo(() => shown.map((st) => ({ st, p: starPosition(st.id) })), [shown]);
+  // every loaded wish gets a star (the list pages through all of them)
+  const placed = useMemo(() => stars.map((st, i) => ({ st, p: starPosition(st.id), glow: i < GLOW_LIMIT || st.featured })), [stars]);
   return (
     <g>
       <Hotspot id="cr-light" label="The Star of Bethlehem" hint="Add your light" at={[STAR_X, STAR_Y]} marker={[STAR_X, STAR_Y - 90]}>
         <BethlehemStar x={STAR_X} y={STAR_Y} r={46} beam={620} />
       </Hotspot>
       <g aria-label={`${stars.length} wishes shining in the sky`} role="group">
-        {placed.map(({ st, p }) => (
-          <WishStar key={st.id} star={st} x={p.x * W} y={skyY(p.y)} size={p.size * (st.featured ? 1.35 : 1)} delay={p.delay} reduced={reduced} selected={selected === st.id} onSelect={onSelect} />
+        {placed.map(({ st, p, glow }) => (
+          <WishStar
+            key={st.id}
+            star={st}
+            x={p.x * W}
+            y={skyY(p.y)}
+            size={p.size * (st.featured ? 1.35 : 1)}
+            delay={p.delay}
+            speed={p.speed}
+            flare={p.flare}
+            glow={glow}
+            reduced={reduced}
+            selected={selected === st.id}
+            onSelect={onSelect}
+          />
         ))}
       </g>
     </g>
@@ -79,6 +92,9 @@ const WishStar = memo(function WishStar({
   y,
   size,
   delay,
+  speed,
+  flare,
+  glow,
   reduced,
   selected,
   onSelect,
@@ -88,6 +104,9 @@ const WishStar = memo(function WishStar({
   y: number;
   size: number;
   delay: number;
+  speed: number;
+  flare: boolean;
+  glow: boolean;
   reduced: boolean;
   selected: boolean;
   onSelect: (id: string | null) => void;
@@ -108,8 +127,8 @@ const WishStar = memo(function WishStar({
         <title>{star.name ? `A wish from ${star.name}` : "A Christmas wish"}</title>
         {/* generous invisible hit area */}
         <circle r={Math.max(14, r * 2.6)} fill="transparent" />
-        <circle r={r * 4.2} fill="url(#g-starglow)" opacity={selected ? 0.9 : 0.45} />
-        <g className={w.core} style={{ animationDelay: `${delay}s`, animationDuration: `${3.8 + (delay % 2.5)}s` }}>
+        {(glow || selected) && <circle r={r * 4.2} fill="url(#g-starglow)" opacity={selected ? 0.9 : 0.45} />}
+        <g className={`${w.core} ${flare ? w.flare : ""}`} style={{ animationDelay: `${-delay}s`, animationDuration: `${flare ? speed * 1.8 : speed}s` }}>
           <path d={`M0 ${-r * 2} L${r * 0.42} ${-r * 0.42} L${r * 2} 0 L${r * 0.42} ${r * 0.42} L0 ${r * 2} L${-r * 0.42} ${r * 0.42} L${-r * 2} 0 L${-r * 0.42} ${-r * 0.42} Z`} fill={warm} />
           <circle r={r * 0.55} fill="#fff" />
         </g>
@@ -197,7 +216,7 @@ function StarCard({ id, onSelect }: { id: string; onSelect: (id: string | null) 
   const stars = useStars((s) => s.stars);
   const idx = stars.findIndex((s) => s.id === id);
   const star = idx >= 0 ? stars[idx] : null;
-  const shown = Math.min(stars.length, MAX_SKY_STARS);
+  const shown = stars.length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

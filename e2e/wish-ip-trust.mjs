@@ -1,5 +1,5 @@
 // Forged X-Forwarded-For headers must not create new "networks". Run against `next start` with no
-// TRUSTED_PROXY_HOPS: every request below should fall into the same bucket, so the 6th is refused.
+// TRUSTED_PROXY_HOPS: every request below falls into the same bucket; all 6 are accepted and a 7th is refused (6 per 10 min).
 // Cleanup: delete rows whose message starts with "[ip test]".
 import { request } from "@playwright/test";
 const BASE = process.env.BASE ?? "http://localhost:3000";

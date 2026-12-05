@@ -1,10 +1,12 @@
 // Checks that the highlighted sentence is always the one whose clip is playing.
 // LANG=en or LANG=ml (default ml). Also fails if the browser's own speech voice is used (every line should be a recording).
+import { seed } from "./seed.mjs";
 import { chromium } from "@playwright/test";
 const base = "http://localhost:3000";
 const LANG = process.env.LANG_UNDER_TEST ?? "ml";
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+await seed(page);
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 // record which clip is actually sounding
@@ -23,7 +25,7 @@ await page.addInitScript(() => {
   };
 });
 for (let i = 0; i < 30; i++) { try { await page.goto(base); break; } catch { await page.waitForTimeout(1000); } }
-await page.getByTestId("skip-intro").click();
+if (await page.getByTestId("skip-intro").count()) await page.getByTestId("skip-intro").click();
 await page.getByTestId("enter-village").click({ timeout: 20000 });
 await page.waitForTimeout(3400);
 const mary = page.locator('[role=button][aria-label^="Mary’s House"]');

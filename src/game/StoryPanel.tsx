@@ -14,6 +14,8 @@ import { loadClipManifest, clipUrl } from "@/src/audio/mlAudio";
 import { audio } from "@/src/audio/engine";
 import { PANEL_TEXT, malayalamAvailable, mlStory, mlVerse, type Lang, type LocalVerse } from "@/src/content/i18n";
 import { Button, CloseButton, Ornament, useDialog } from "@/src/ui/kit";
+import { openChat, useChatAvailable } from "@/src/chat/ChatPanel";
+import { CHARACTER_INFO } from "@/src/chat/characters";
 import { focusReturn } from "./Hotspot";
 import s from "./panels.module.css";
 
@@ -60,6 +62,7 @@ function StoryDialog({ storyId }: { storyId: string }) {
     useGame.getState().setUi({ story: null });
   };
   const ref = useDialog(close, focusReturn.el);
+  const chatOn = useChatAvailable();
 
   if (!base) return null;
 
@@ -90,6 +93,7 @@ function StoryDialog({ storyId }: { storyId: string }) {
   const hasClips = script.some((x) => x.src);
   const voiceOk = hasClips || (narrator.supported && narrator.hasVoice(lang));
   const done = base.game ? completed.includes(base.game.id) : false;
+  const chatWith = chatOn ? Object.values(CHARACTER_INFO).find((ch) => ch.story === base.id) : undefined;
   const reading = (b: string) => (nar.speaking && nar.block === b ? "true" : undefined);
   /** Split a block into sentence spans (same splitter as the narration script) so the sentence being spoken is highlighted. */
   const spoken = (b: string, text: string) =>
@@ -107,12 +111,7 @@ function StoryDialog({ storyId }: { storyId: string }) {
   return (
     <aside ref={ref} className={s.story} role="dialog" aria-modal="false" aria-labelledby="story-title" tabIndex={-1} data-no-pan data-testid="story-panel" lang={lang === "ml" ? "ml" : "en"} data-lang={lang}>
       <header className={s.head}>
-        <div>
-          <p className={s.kicker}>{story.kicker}</p>
-          <h2 id="story-title" className={s.title} data-reading={reading("title")}>
-            {story.title}
-          </h2>
-        </div>
+        <p className={s.kicker}>{story.kicker}</p>
         <div className={s.headActions}>
           {mlOk && (
             <div className={s.langSwitch} role="group" aria-label="Story language / കഥയുടെ ഭാഷ">
@@ -126,6 +125,9 @@ function StoryDialog({ storyId }: { storyId: string }) {
           )}
           <CloseButton onClick={close} />
         </div>
+        <h2 id="story-title" className={s.title} data-reading={reading("title")}>
+          {story.title}
+        </h2>
       </header>
       <Ornament />
       <div className={s.body}>
@@ -165,6 +167,11 @@ function StoryDialog({ storyId }: { storyId: string }) {
             data-testid="listen"
           >
             {nar.speaking ? t.stop : t.listen}
+          </Button>
+        )}
+        {chatWith && (
+          <Button variant="ghost" onClick={() => openChat(chatWith.id)} data-testid="story-chat">
+            💬 Chat with {chatWith.name.replace(/^The /, "the ")}
           </Button>
         )}
         {base.game && (

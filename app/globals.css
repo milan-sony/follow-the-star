@@ -140,3 +140,17 @@ html[data-reduced-motion="true"] *::after {
 .hot:focus-visible {
   filter: url(#f-hover) drop-shadow(0 0 6px rgba(246, 210, 122, 0.9));
 }
+
+/* Soft light and shadow overlays are decoration: clicks pass through them to whatever is underneath
+   (a hidden object under an angel's glow must still be clickable). */
+[fill="url(#g-holylight)"],
+[fill="url(#g-lightpool)"],
+[fill="url(#g-starglow)"],
+[fill="url(#g-beam)"],
+[fill="url(#g-windowhalo)"],
+[fill="url(#g-doorlight)"],
+[fill="url(#g-mist)"],
+[fill="url(#g-moonlight)"],
+[fill="url(#g-ao)"] {
+  pointer-events: none;
+}

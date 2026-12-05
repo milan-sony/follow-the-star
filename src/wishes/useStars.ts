@@ -167,7 +167,7 @@ export function connectSky(): () => void {
  * stars never move when others arrive or leave. Uniform over an ellipse around the Star of
  * Bethlehem, with a clear ring kept around the Star itself.
  */
-export function starPosition(id: string): { x: number; y: number; size: number; delay: number } {
+export function starPosition(id: string): { x: number; y: number; size: number; delay: number; flare: boolean; speed: number } {
   const rnd = (seed: number) => {
     let h = 2166136261 ^ seed;
     for (let i = 0; i < id.length; i++) {
@@ -184,7 +184,10 @@ export function starPosition(id: string): { x: number; y: number; size: number; 
   return {
     x: 0.5 + Math.cos(a) * rad * 0.47,
     y: 0.4 + Math.sin(a) * rad * 0.34,
-    size: 0.75 + rnd(3) * 0.7,
+    // many small stars, fewer big ones (like a real night sky)
+    size: 0.5 + Math.pow(rnd(3), 2) * 1.5,
     delay: rnd(4) * 5,
+    flare: rnd(5) < 0.18,
+    speed: 2.6 + rnd(6) * 4.4,
   };
 }

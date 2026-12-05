@@ -1,5 +1,6 @@
 import type { Progress } from "@/src/state/store";
-import type { GameId } from "@/src/content/types";
+import type { GameId, LocationId } from "@/src/content/types";
+import { LOCATIONS, STORIES } from "@/src/content/stories";
 
 export interface Milestone {
   id: string;
@@ -37,7 +38,44 @@ export function journeyMilestones(p: Progress): Milestone[] {
   ];
 }
 
-/** The finale is offered once the stable has been visited — never gated on games. */
+/**
+ * Journey gate (user decision 2026-12-05): to move FORWARD to a place, every story at each earlier
+ * place must have been opened. Games and quizzes are never required. Going back, or to a place
+ * already visited, is always allowed, so saved progress can never lock anyone out.
+ */
+const ORDER = Object.fromEntries(LOCATIONS.map((l) => [l.id, l.order])) as Record<LocationId, number>;
+
+export function storiesAt(loc: LocationId) {
+  return STORIES.filter((s) => s.location === loc);
+}
+
+export interface TravelBlock {
+  /** the earlier place that still has unopened stories */
+  at: LocationId;
+  missing: { id: string; title: string }[];
+}
+
+/** null when travel is allowed; otherwise the first place whose stories still need opening. */
+export function travelBlock(p: Progress, to: LocationId): TravelBlock | null {
+  if (p.visited.includes(to)) return null;
+  for (const l of [...LOCATIONS].sort((a, b) => a.order - b.order)) {
+    if (l.order >= ORDER[to]) break;
+    const missing = storiesAt(l.id).filter((s) => !p.discovered.includes(s.id));
+    if (missing.length) return { at: l.id, missing: missing.map((s) => ({ id: s.id, title: s.title })) };
+  }
+  return null;
+}
+
+/** Friendly explanation for the toast when travel is blocked. */
+export function travelBlockMessage(b: TravelBlock) {
+  const place = LOCATIONS.find((l) => l.id === b.at)!.name;
+  const n = b.missing.length;
+  const names = b.missing.slice(0, 3).map((m) => m.title).join(", ") + (n > 3 ? "…" : "");
+  return `✦ Discover every story in ${place} before travelling on: ${n} still waiting (${names}). Look for the glowing places.`;
+}
+
+/** The finale is offered once every story up to and including the stable has been opened (games never required). */
 export function finaleUnlocked(p: Progress) {
-  return p.visited.includes("stable");
+  if (p.finaleSeen) return true;
+  return LOCATIONS.filter((l) => l.order <= ORDER.stable).every((l) => storiesAt(l.id).every((s) => p.discovered.includes(s.id)));
 }

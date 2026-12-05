@@ -2,7 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { wishInputSchema, moderate, duplicateKey, MIN_FILL_MS } from "@/src/wishes/schema";
 import { secretClient } from "@/src/server/supabase";
+import { alert, safeText } from "@/src/server/alerts";
 import { networkKey } from "@/src/wishes/network";
+import { clientIp, sameOrigin } from "@/src/server/request";
 
 /**
  * POST /api/wishes — the only way a wish enters the database.
@@ -41,24 +43,6 @@ const BUSY_PENDING = 1000;
 const HARD_PER_10_MIN = 300;
 const HARD_MAX_PENDING = 5000;
 
-/**
- * The client address, from a source the visitor can't forge.
- * - On Vercel the edge overwrites X-Forwarded-For / X-Real-IP with the real address, so either is trusted.
- * - Elsewhere, Next.js keeps whatever X-Forwarded-For the client sent, so only the entry added by our own
- *   reverse proxy counts: with TRUSTED_PROXY_HOPS proxies in front, take that many entries from the right.
- *   If it isn't set, the header is ignored: every visitor shares one bucket and the site-wide caps still apply.
- */
-function clientIp(req: NextRequest): string {
-  if (process.env.VERCEL === "1") {
-    const v = req.headers.get("x-vercel-forwarded-for") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for");
-    return v?.split(",")[0].trim() || "unknown";
-  }
-  const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? "", 10);
-  if (!(hops >= 1)) return "direct"; // no trusted proxy: any X-Forwarded-For came from the visitor
-  const chain = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return chain[chain.length - hops] ?? "unknown";
-}
-
 function deviceId(req: NextRequest): { id: string; isNew: boolean } {
   const v = req.cookies.get(DEVICE_COOKIE)?.value;
   if (v && /^[A-Za-z0-9_-]{32,64}$/.test(v)) return { id: v, isNew: false };
@@ -71,17 +55,6 @@ function withDevice(res: Response, dev: { id: string; isNew: boolean }) {
     res.headers.append("Set-Cookie", `${DEVICE_COOKIE}=${dev.id}; Path=/api/wishes; Max-Age=${60 * 60 * 24 * 400}; HttpOnly; SameSite=Lax${secure}`);
   }
   return res;
-}
-
-function sameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return req.headers.get("sec-fetch-site") === "same-origin";
-  try {
-    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
 }
 
 export async function POST(req: NextRequest) {
@@ -106,14 +79,23 @@ export async function POST(req: NextRequest) {
 
   // Bots fill the hidden field or submit instantly. Answer like a success so they don't adapt,
   // but store nothing.
-  if (w.website || w.elapsedMs < MIN_FILL_MS) return json(202, { ok: true, status: "pending" });
+  if (w.website || w.elapsedMs < MIN_FILL_MS) {
+    alert({ kind: "unusual", key: "wish-bot", windowMs: 30 * 60_000, title: "Bot-like wish ignored", description: "A wish was sent instantly or filled the hidden trap field. Nothing was saved." });
+    return json(202, { ok: true, status: "pending" });
+  }
 
   const mod = moderate({ name: w.name, message: w.message });
-  if (mod.action === "reject") return json(422, { ok: false, error: mod.message });
+  if (mod.action === "reject") {
+    alert({ kind: "unusual", key: "wish-rejected", windowMs: 15 * 60_000, title: "Wish refused by the filter", description: `Reason: ${mod.reason ?? "blocked words or links"}. Nothing was saved.` });
+    return json(422, { ok: false, error: mod.message });
+  }
 
   const db = secretClient();
   const salt = process.env.WISH_HASH_SALT ?? "";
-  if (!db || salt.length < 32) return json(503, { ok: false, error: "The wishing crib is resting right now. Please try again later." });
+  if (!db || salt.length < 32) {
+    alert({ kind: "error", key: "wish-config", windowMs: 60 * 60_000, title: "Wishes can't be saved", description: "The database connection or WISH_HASH_SALT is missing on the server." });
+    return json(503, { ok: false, error: "The wishing crib is resting right now. Please try again later." });
+  }
 
   // per network: an IPv4 address, or a whole IPv6 /64 (one connection can switch freely inside it)
   const ipHash = sha256(`${salt}:${networkKey(clientIp(req))}`);
@@ -127,10 +109,31 @@ export async function POST(req: NextRequest) {
     db.from("wishes").select("public_id", { head: true, count: "exact" }).gte("created_at", tenMinAgo),
     db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("status", "pending"),
   ]);
-  if (recent.error || pending.error) return busy;
+  if (recent.error || pending.error) {
+    alert({ kind: "error", key: "wish-db", title: "Database error while receiving a wish", description: safeText((recent.error ?? pending.error)?.message ?? "unknown") });
+    return busy;
+  }
   const siteBusy = json(503, { ok: false, code: "site-busy", error: "Lots of wishes are arriving right now. Please try again in a little while." });
-  if ((pending.count ?? 0) >= HARD_MAX_PENDING || (recent.count ?? 0) >= HARD_PER_10_MIN) return siteBusy;
+  if ((pending.count ?? 0) >= HARD_MAX_PENDING || (recent.count ?? 0) >= HARD_PER_10_MIN) {
+    alert({
+      kind: "unusual",
+      key: "wish-ceiling",
+      windowMs: 15 * 60_000,
+      title: "Wish flood: every new wish is being refused",
+      description: `${recent.count ?? 0} wishes in the last 10 minutes, ${pending.count ?? 0} waiting for review. New wishes are paused until this settles.`,
+      adminLink: true,
+    });
+    return siteBusy;
+  }
   if ((recent.count ?? 0) >= BUSY_PER_10_MIN || (pending.count ?? 0) >= BUSY_PENDING) {
+    alert({
+      kind: "warning",
+      key: "wish-busy",
+      windowMs: 15 * 60_000,
+      title: "Lots of wishes arriving",
+      description: `${recent.count ?? 0} wishes in the last 10 minutes, ${pending.count ?? 0} waiting for review. Only first-time visitors can send a wish right now.`,
+      adminLink: true,
+    });
     const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const mine = await db.from("wishes").select("public_id", { head: true, count: "exact" }).eq("ip_hash", ipHash).gte("created_at", dayAgo);
     if (mine.error) return busy;
@@ -141,7 +144,10 @@ export async function POST(req: NextRequest) {
   for (const [key, l] of [[deviceHash, PER_BROWSER], [ipHash, PER_NETWORK]] as const) {
     const q = await db.rpc("consume_wish_quota", { p_ip_hash: key, p_short: l.short, p_short_window: l.shortWindow, p_long: l.long, p_long_window: l.longWindow });
     if (q.error || q.data === "invalid") return busy;
-    if (q.data !== "ok") return withDevice(json(429, { ok: false, code: "rate-limit", error: q.data === "long" ? DAILY : SLOW_DOWN }), dev);
+    if (q.data !== "ok") {
+      alert({ kind: "unusual", key: "wish-rate-limit", windowMs: 15 * 60_000, title: "Wish rate limit reached", description: "Someone hit the wish limit (several wishes in a short time). Their extra wishes were refused." });
+      return withDevice(json(429, { ok: false, code: "rate-limit", error: q.data === "long" ? DAILY : SLOW_DOWN }), dev);
+    }
   }
 
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -160,8 +166,23 @@ export async function POST(req: NextRequest) {
     flag_reason: mod.action === "flag" ? mod.reason : null,
   });
   if (ins.error) {
+    alert({ kind: "error", key: "wish-insert", title: "A wish couldn't be saved", description: safeText(ins.error.message) });
     return json(503, { ok: false, error: "We couldn’t save your wish just now. Please try again." });
   }
 
+  alert({
+    kind: "wish",
+    key: "wish-new",
+    windowMs: 60_000,
+    title: "A wish is waiting for approval",
+    description: safeText(w.message, 600),
+    fields: [
+      { name: "From", value: w.name ? safeText(w.name, 60) : "(no name)", inline: true },
+      { name: "Category", value: w.category, inline: true },
+      { name: "Waiting for review", value: String((pending.count ?? 0) + 1), inline: true },
+      ...(mod.action === "flag" ? [{ name: "⚠ Flagged", value: safeText(mod.reason ?? "check wording") }] : []),
+    ],
+    adminLink: true,
+  });
   return withDevice(json(201, { ok: true, status: "pending" }), dev);
 }

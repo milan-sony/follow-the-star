@@ -10,6 +10,7 @@ import { camera, huntPositions } from "./camera";
 import { anyOverlayOpen, useGame } from "@/src/state/store";
 import { audio } from "@/src/audio/engine";
 import type { GameId } from "@/src/content/types";
+import { vary } from "@/src/art/vary";
 import anim from "@/src/art/anim.module.css";
 
 interface TipState {
@@ -159,6 +160,12 @@ export function HiddenItem({ hunt, item, x, y, children, r = 22 }: { hunt: GameI
       {/* generous invisible hit area so small objects are easy to click */}
       {clickable && <circle cx={x} cy={y} r={r} fill="transparent" />}
       {children}
+      {/* blended into the scene, but a brief sparkle every few seconds helps sharp eyes */}
+      {clickable && !hinted && (
+        <g pointerEvents="none" transform={`translate(${x + r * 0.45} ${y - r * 0.55})`}>
+          <path d="M0 -7 L1.3 -1.3 L7 0 L1.3 1.3 L0 7 L-1.3 1.3 L-7 0 L-1.3 -1.3 Z" fill="#fff6d8" className={anim.glint} style={vary(x, y, 5.5, 11)} />
+        </g>
+      )}
       {hinted && (
         <g pointerEvents="none">
           <circle cx={x} cy={y} r={r + 10} fill="none" stroke="#f6d27a" strokeWidth={3} className={anim.holyPulse} />

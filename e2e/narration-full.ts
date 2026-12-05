@@ -3,6 +3,7 @@
  * checks that every segment was heard as a recording, never the browser's own voice. Then clicks
  * the Settings "Test" button in each language. Needs a running server: npx tsx e2e/narration-full.ts
  */
+import { seed } from "./seed.mjs";
 import { chromium, type Page } from "@playwright/test";
 import { STORIES } from "../src/content/stories";
 import { STORIES_ML } from "../src/content/stories.ml";
@@ -25,6 +26,7 @@ async function main() {
   let failed = false;
   for (const lang of ["en", "ml"] as const) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    await seed(page);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.addInitScript(() => {
@@ -45,7 +47,7 @@ async function main() {
       }
     });
     await page.goto(BASE);
-    await page.getByTestId("skip-intro").click();
+    if (await page.getByTestId("skip-intro").count()) await page.getByTestId("skip-intro").click();
     await page.getByTestId("enter-village").click({ timeout: 20000 });
     await page.waitForTimeout(3400);
     const spot = page.locator('[role=button][aria-label^="The Road to Bethlehem"]');
