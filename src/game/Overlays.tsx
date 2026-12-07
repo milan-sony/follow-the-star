@@ -231,7 +231,7 @@ export function HelpPanel() {
             <strong>Listen or read.</strong> Each story card has a ♪ Listen button and an English / മലയാളം switch.
           </li>
           <li>
-            <strong>Open every story to move on.</strong> The top-left counter shows how many stories you’ve discovered here; when all are open, the next place on the journey unlocks.
+            <strong>Open every story to move on.</strong> The top-left counter shows how many stories you’ve discovered here; when all are open, the next place on the journey unlocks. Press <strong>Show me</strong> beside it to light up the stories still waiting.
           </li>
           <li>
             <strong>Games and quizzes are optional</strong> — every one has a Hint button and can be replayed.

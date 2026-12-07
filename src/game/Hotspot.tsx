@@ -9,7 +9,7 @@ import { create } from "zustand";
 import { camera, huntPositions } from "./camera";
 import { anyOverlayOpen, useGame } from "@/src/state/store";
 import { audio } from "@/src/audio/engine";
-import type { GameId } from "@/src/content/types";
+import type { GameId, LocationId } from "@/src/content/types";
 import { vary } from "@/src/art/vary";
 import anim from "@/src/art/anim.module.css";
 
@@ -27,6 +27,35 @@ export const useTooltip = create<TipState>((set) => ({
   },
   hide: () => set({ tip: null }),
 }));
+
+/**
+ * Guidance shown when the visitor tries to travel on too early (or asks "Show me"):
+ * the unopened stories here glow and are tagged, or, when the missing stories are at
+ * an earlier place, that place glows in the journey bar.
+ */
+interface GuideState {
+  ids: string[];
+  place: LocationId | null;
+  show: (ids: string[], place?: LocationId | null) => void;
+  clear: () => void;
+}
+
+export const useGuide = create<GuideState>((set) => ({
+  ids: [],
+  place: null,
+  show: (ids, place = null) => set({ ids, place }),
+  clear: () => set({ ids: [], place: null }),
+}));
+
+/** World positions of story hotspots, so guidance can fly the camera to them. */
+export const storyPositions = new Map<string, { x: number; y: number }>();
+
+/** Light up the given stories and fly the camera to the first one that is on this scene. */
+export function guideToStories(ids: string[]) {
+  useGuide.getState().show(ids);
+  const pos = ids.map((id) => storyPositions.get(id)).find(Boolean);
+  if (pos) camera.flyTo(pos.x, pos.y, camera.cam.zoom, 1000);
+}
 
 /** Remember which element opened a panel so focus can return to it on close. */
 export const focusReturn: { el: HTMLElement | SVGElement | null } = { el: null };
@@ -47,7 +76,19 @@ interface HotspotProps {
 
 export function Hotspot({ id, label, hint, at, marker, onActivate, story, children }: HotspotProps) {
   const discovered = useGame((s) => s.progress.discovered.includes(story ?? id));
+  const guided = useGuide((s) => s.ids.includes(story ?? id)) && !discovered;
   const show = useTooltip((s) => s.show);
+
+  // story hotspots (the ones with a sparkle) register where they are, for guidance
+  const storyKey = marker ? (story ?? id) : null;
+  const [ax, ay] = at;
+  useEffect(() => {
+    if (!storyKey) return;
+    storyPositions.set(storyKey, { x: ax, y: ay });
+    return () => {
+      storyPositions.delete(storyKey);
+    };
+  }, [storyKey, ax, ay]);
   const hide = useTooltip((s) => s.hide);
 
   const activate = (el: Element) => {
@@ -74,12 +115,13 @@ export function Hotspot({ id, label, hint, at, marker, onActivate, story, childr
 
   return (
     <g
-      className="hot"
+      className={guided ? "hot guided" : "hot"}
       role="button"
       tabIndex={0}
-      aria-label={hint ? `${label}. ${hint}` : label}
+      aria-label={`${hint ? `${label}. ${hint}` : label}${guided ? ". A story is waiting here" : ""}`}
       data-hotspot={id}
       data-discovered={discovered ? "true" : "false"}
+      data-guided={guided ? "true" : "false"}
       onClick={(e) => activate(e.currentTarget)}
       onKeyDown={onKey}
       onPointerEnter={(e) => {
@@ -103,6 +145,18 @@ export function Hotspot({ id, label, hint, at, marker, onActivate, story, childr
           <g className={anim.bob}>
             <circle r={16} fill="url(#g-starglow)" opacity={0.9} />
             <path d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" fill="#fff6d8" />
+          </g>
+        </g>
+      )}
+      {guided && (
+        <g pointerEvents="none" transform={`translate(${(marker ?? at)[0]} ${(marker ?? at)[1]})`}>
+          <circle r={30} fill="none" stroke="#f6d27a" strokeWidth={4} className={anim.guideRing} />
+          <circle r={30} fill="none" stroke="#f6d27a" strokeWidth={3} className={anim.guideRing} style={{ animationDelay: "0.9s" }} />
+          <g className={anim.bob} transform="translate(0 -46)">
+            <rect x={-74} y={-17} width={148} height={30} rx={15} fill="rgba(20,14,4,0.86)" stroke="#f6d27a" strokeWidth={2} />
+            <text y={4} textAnchor="middle" fontSize={17} fontWeight={700} fill="#f8dc8e" style={{ fontFamily: "inherit" }}>
+              ✦ Story waiting
+            </text>
           </g>
         </g>
       )}

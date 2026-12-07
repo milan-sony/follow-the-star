@@ -8,7 +8,7 @@ import { GAME_META, HUNTS } from "@/src/content/games";
 import type { GameId, LocationId } from "@/src/content/types";
 import { audio } from "@/src/audio/engine";
 import { camera, huntPositions } from "./camera";
-import { useTooltip } from "./Hotspot";
+import { useTooltip, useGuide, guideToStories } from "./Hotspot";
 import { Button, IconButton } from "@/src/ui/kit";
 import { HUNT_ICONS } from "@/src/art/huntItems";
 import { journeyMilestones, finaleUnlocked, travelBlock, travelBlockMessage, storiesAt } from "./progress";
@@ -23,10 +23,18 @@ export function travelTo(loc: LocationId) {
   const block = travelBlock(st.progress, loc);
   if (block) {
     audio.sfx("wrong");
-    st.setUi({ map: false });
-    st.toast(travelBlockMessage(block), "notice");
+    st.setUi({ map: false, story: null });
+    const here = block.at === st.ui.location;
+    st.toast(travelBlockMessage(block, here), "notice");
+    // light up what still needs opening: the stories here, or the earlier place in the journey bar
+    if (here) guideToStories(block.missing.map((m) => m.id));
+    else useGuide.getState().show([], block.at);
     return;
   }
+  // arriving where the guide pointed: keep its unopened stories lit up there
+  const guide = useGuide.getState();
+  if (guide.place === loc) guide.show(storiesAt(loc).filter((x) => !st.progress.discovered.includes(x.id)).map((x) => x.id));
+  else guide.clear();
   audio.sfx("whoosh");
   st.setUi({ traveling: loc, map: false, story: null, hunt: st.ui.hunt && HUNTS[st.ui.hunt.id as keyof typeof HUNTS]?.location === loc ? st.ui.hunt : null });
 }
@@ -134,9 +142,20 @@ function StoryCount() {
   if (!here.length) return null;
   const seen = here.filter((x) => discovered.includes(x.id)).length;
   const all = seen === here.length;
+  const showMe = () => {
+    audio.sfx("click");
+    guideToStories(here.filter((x) => !discovered.includes(x.id)).map((x) => x.id));
+  };
   return (
-    <span className={s.storyCount} data-complete={all ? "true" : "false"} data-testid="story-count">
-      {all ? "✦ All stories here discovered" : `Stories discovered here: ${seen} of ${here.length}`}
+    <span className={s.storyRow}>
+      <span className={s.storyCount} data-complete={all ? "true" : "false"} data-testid="story-count">
+        {all ? "✦ All stories here discovered" : `Stories discovered here: ${seen} of ${here.length}`}
+      </span>
+      {!all && (
+        <button type="button" className={s.showMe} onClick={showMe} data-testid="btn-show-stories" aria-label="Show me the stories still waiting here">
+          Show me
+        </button>
+      )}
     </span>
   );
 }
@@ -147,6 +166,7 @@ function JourneyBar() {
   const items = journeyMilestones(progress);
   const done = items.filter((i) => i.done).length;
   const finale = finaleUnlocked(progress);
+  const guidePlace = useGuide((st) => st.place);
   return (
     <div className={s.journey}>
       <ol className={s.nodes} aria-label="Journey">
@@ -163,6 +183,7 @@ function JourneyBar() {
                 data-here={here ? "true" : "false"}
                 data-visited={visited ? "true" : "false"}
                 data-locked={locked ? "true" : "false"}
+                data-guide={guidePlace === l.id && !here ? "true" : "false"}
                 onClick={() => travelTo(l.id)}
                 aria-label={`${l.name}${here ? " (you are here)" : visited ? " (visited)" : locked ? " (opens after you discover every story before it)" : ""}. Press ${i + 1} to travel.`}
                 aria-current={here ? "location" : undefined}

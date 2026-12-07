@@ -177,7 +177,7 @@ function Village() {
     600,
     700,
     // on the open square left of the well (they used to stand behind the inn, out of sight)
-    <Hotspot key="villagers" id="bt-villagers" label="Villagers" hint="Hear the news of the town" at={[S(560, 680).x, S(560, 680).y]}>
+    <Hotspot key="villagers" id="bt-villagers" label="Villagers" hint="Hear the news of the town" at={[S(560, 680).x, S(560, 680).y]} marker={[S(555, 670, 120).x, S(555, 670, 120).y]}>
       <Figure {...S(515, 685)} size={48} look="villagerC" pose="stand" delay={0.6} />
       <Figure {...S(590, 700)} size={48} look="villagerA" pose="carry" flip />
       <Figure {...S(560, 625)} size={34} look="child" pose="wave" idle="bob" />
@@ -232,8 +232,8 @@ function Village() {
   ].forEach(([i, j], k) => add(i, j, <GrassTuft key={`g${k}`} {...S(i, j)} s={1.4} />));
 
   /* ---------- animals ---------- */
-  add(520, 980, <Goat key="g1" {...S(520, 980)} />);
-  add(560, 1010, <Goat key="g2" {...S(560, 1010)} flip />);
+  add(520, 980, <Goat key="goat1" {...S(520, 980)} />);
+  add(560, 1010, <Goat key="goat2" {...S(560, 1010)} flip />);
   add(280, 470, <Figure key="v-roof" {...S(300, 480)} size={44} look="villagerD" pose="stand" delay={2} />);
 
   /* ---------- signposts / navigation ---------- */

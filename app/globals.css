@@ -141,6 +141,21 @@ html[data-reduced-motion="true"] *::after {
   filter: url(#f-hover) drop-shadow(0 0 6px rgba(246, 210, 122, 0.9));
 }
 
+/* A story the visitor still needs to open, after they tried to travel on or pressed "Show me" */
+.hot.guided {
+  filter: drop-shadow(0 0 10px rgba(246, 210, 122, 0.95));
+  animation: guided-glow 1.6s ease-in-out infinite;
+}
+.hot.guided:hover,
+.hot.guided:focus-visible {
+  filter: url(#f-hover) drop-shadow(0 0 14px rgba(246, 210, 122, 1));
+  animation: none;
+}
+@keyframes guided-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(246, 210, 122, 0.6)); }
+  50% { filter: drop-shadow(0 0 16px rgba(246, 210, 122, 1)); }
+}
+
 /* Soft light and shadow overlays are decoration: clicks pass through them to whatever is underneath
    (a hidden object under an angel's glow must still be clickable). */
 [fill="url(#g-holylight)"],

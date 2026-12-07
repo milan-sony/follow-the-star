@@ -67,11 +67,12 @@ export function travelBlock(p: Progress, to: LocationId): TravelBlock | null {
 }
 
 /** Friendly explanation for the toast when travel is blocked. */
-export function travelBlockMessage(b: TravelBlock) {
+export function travelBlockMessage(b: TravelBlock, here = true) {
   const place = LOCATIONS.find((l) => l.id === b.at)!.name;
   const n = b.missing.length;
   const names = b.missing.slice(0, 3).map((m) => m.title).join(", ") + (n > 3 ? "…" : "");
-  return `✦ Discover every story in ${place} before travelling on: ${n} still waiting (${names}). Look for the glowing places.`;
+  const where = here ? "They are glowing now: follow the “Story waiting” signs." : `Go back to ${place}: it is glowing in the journey bar.`;
+  return `✦ Discover every story in ${place} before travelling on: ${n} still waiting (${names}). ${where}`;
 }
 
 /** The finale is offered once every story up to and including the stable has been opened (games never required). */

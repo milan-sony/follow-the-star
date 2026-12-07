@@ -199,3 +199,16 @@
   88% { opacity: 1; transform: scale(1) rotate(45deg); }
   94% { opacity: 0; transform: scale(0.5) rotate(90deg); }
 }
+
+/* "Story waiting" guidance ring: expands and fades from the sparkle. With reduced motion it
+   stays as a still ring (the base style below). */
+.guideRing {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0.9;
+  animation: guideRing 1.8s ease-out infinite;
+}
+@keyframes guideRing {
+  0% { transform: scale(0.55); opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
